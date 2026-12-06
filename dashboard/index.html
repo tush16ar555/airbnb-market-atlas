@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Airbnb Market Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a newspaper graphics desk covering ten city short-let markets; findings as titles, plain numbers.
+   IDEA: a market atlas, one page per desk (finance, ops, marketing, strategy) sharing one set of filters.
+   PICTURE: each page leads with its main chart; the map page draws every listing as a dot.
+   COLOUR and TYPE: white ground with hairline panels, ink, teal for data, claret for flags; Libre Franklin 800 and 400.
+   LAYOUT: sticky filter rail on top, page tabs, KPI strip, then a grid of panels that stacks under 760px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1c1512);--panel:light-dark(#ffffff,#261d19);--ink:light-dark(#17191c,#f3e9e5);--mute:light-dark(#5f6670,#b3a29c);
+--line:light-dark(#e3e6ea,#3d302b);--soft:light-dark(#f5f7f9,#211a17);--teal:light-dark(#0d7680,#3fb5bf);--teal2:light-dark(#9fd0d4,#1f5e64);--claret:light-dark(#990f3d,#ff6f97);
+--good:light-dark(#006c10,#3fcf5a);--bad:light-dark(#b3261e,#ff7a70);
+--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);
+--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:800;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(24px,3.4vw,40px)}h2{font-size:17px}h3{font-size:14px;font-weight:600}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(2.5vw,12px)}
+header.top{padding:18px 0 6px}
+.brand{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand small{color:var(--mute)}
+.bar{z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn,.sel,.inp{min-height:38px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px}
+.inp{width:96px;font-size:16px}.sel{font-size:15px;max-width:240px}
+.btn{cursor:pointer}.btn:hover{border-color:var(--teal)}.btn.on{background:var(--teal);color:var(--bg);border-color:var(--teal)}
+.btn.sm{min-height:30px;padding:3px 8px;font-size:13px}
+:focus-visible{outline:2px solid var(--claret);outline-offset:2px}
+.chip{display:inline-flex;gap:6px;align-items:center;border-radius:99px;padding:3px 6px 3px 10px;background:var(--teal);color:var(--bg);font-size:13px}
+.chip button{border:0;background:none;color:inherit;cursor:pointer;font-weight:800;padding:0 4px}
+.chk{display:inline-flex;gap:5px;align-items:center;font-size:14px;cursor:pointer}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;margin-top:8px}
+nav.tabs a{flex:none;padding:8px 12px;border-radius:8px 8px 0 0;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav.tabs a.on{color:var(--ink);border-color:var(--claret)}
+.crumbs{font-size:14px;color:var(--mute);margin:10px 0 4px}.crumbs a{color:var(--teal);cursor:pointer;text-decoration:underline}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi .l{font-size:13px;color:var(--mute)}.kpi .v{font-size:clamp(22px,2.4vw,30px);font-weight:800;white-space:nowrap}
+.kpi .d{font-size:13px;white-space:nowrap}.up{color:var(--good)}.dn{color:var(--bad)}.fl{color:var(--claret);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 1px 2px #0000000a;grid-column:span 6;display:flex;flex-direction:column;gap:8px}
+.p.w12{grid-column:span 12}.p.w8{grid-column:span 8}.p.w4{grid-column:span 4}
+@media(max-width:1000px){.p.w4,.p.w8{grid-column:span 6}}
+@media(max-width:760px){.p,.p.w4,.p.w8{grid-column:span 12}}
+.ph{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:260px}.fig.tall{min-height:420px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.hb{display:grid;grid-template-columns:minmax(70px,150px) minmax(0,1fr) auto;gap:4px 8px;align-items:center;font-size:13px}
+.hb .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.hb .trk{height:16px;cursor:pointer;position:relative}.hb .trk i{position:absolute;inset:2px auto 2px 0;background:var(--teal);border-radius:0 4px 4px 0}
+.hb .trk.sel i{background:var(--claret)}.hb .trk b{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.hb .val{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{cursor:pointer;color:var(--mute);font-weight:600;user-select:none}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+td.nm{max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:8px;font-size:13px;max-width:280px;display:none;line-height:1.4}
+.tip b{font-weight:800}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(460px,100%);background:var(--panel);z-index:40;box-shadow:-10px 0 30px #0004;padding:18px;overflow:auto;transform:translateX(105%);transition:transform .2s}
+.drawer.open{transform:none}
+.modal{position:fixed;inset:0;background:#0006;z-index:45;display:none;place-items:center;padding:16px}.modal.open{display:grid}
+.modal>div{background:var(--panel);border-radius:12px;padding:18px;width:min(560px,100%);max-height:85vh;overflow:auto}
+textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.loading{padding:60px 0;text-align:center}.prog{height:8px;background:var(--line);border-radius:4px;max-width:420px;margin:12px auto;overflow:hidden}.prog i{display:block;height:100%;background:var(--teal);width:0}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.ins div{border-left:3px solid var(--claret);padding:4px 10px;font-size:14px}
+.cmp{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:4px 8px;font-size:14px}.cmp>div{padding:4px 0;border-bottom:1px solid var(--line)}
+.cmp .h{font-weight:600;color:var(--mute)}
+.srch{position:relative}.srch .res{position:absolute;top:100%;left:0;width:min(420px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:8px;z-index:30;max-height:340px;overflow:auto;display:none}
+.srch .res div{padding:7px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line)}.srch .res div:hover{background:var(--bg)}
+details.more summary{cursor:pointer;color:var(--teal);font-size:14px}
+@media(min-width:900px){.bar{position:sticky;top:0}}
+@media(prefers-reduced-motion:reduce){.drawer{transition:none}}
+@media(max-width:600px){.inp{width:80px}.hb{grid-template-columns:minmax(60px,100px) minmax(0,1fr) auto}}
+
+/* polish layer */
+body{font-family:Inter,"Libre Franklin",system-ui,sans-serif;font-size:14.5px;-webkit-font-smoothing:antialiased}
+.appbar{background:var(--panel);border-bottom:1px solid var(--line)}
+.appin{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;padding-bottom:6px}
+.logo{display:flex;gap:10px;align-items:center}.logo b{display:block;font-size:16px;font-weight:700;line-height:1.1}.logo span{font-size:12px;color:var(--mute)}
+#q{width:min(300px,60vw)}
+nav.tabs{margin-top:4px;gap:4px}nav.tabs a{font-size:14px;font-weight:500;padding:10px 12px;border-radius:0;border-bottom:2px solid transparent}
+nav.tabs a:hover{color:var(--ink)}nav.tabs a.on{color:var(--teal);border-color:var(--teal);font-weight:600}
+.bar{background:var(--soft);border-bottom:1px solid var(--line);padding:10px 0}
+.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);font-weight:500}.fld .sel,.fld .inp{width:100%;max-width:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.frow2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.toggles{gap:14px}
+.btn,.sel,.inp{min-height:36px;border-radius:8px;border-color:var(--line);background:var(--panel);font-size:14px}
+.btn{font-weight:500}.btn.ghost{background:transparent}.btn:hover{border-color:var(--teal);color:var(--teal)}.btn.on,.btn.on:hover{color:#fff}
+#chips{margin-top:6px}#chips:empty{display:none}
+.chip{background:color-mix(in srgb,var(--teal) 12%,var(--panel));color:var(--teal);border:1px solid color-mix(in srgb,var(--teal) 30%,transparent);font-weight:500}
+.pagehead{padding:18px 0 4px}.pagehead h1{font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.01em;margin:4px 0 2px}
+.crumbs{margin:0;font-size:13px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{padding:14px 16px;border-radius:12px;box-shadow:0 1px 2px #0000000a}
+.kpi .l{font-size:12.5px;font-weight:500}.kpi .v{font-size:clamp(22px,2.2vw,28px);font-weight:700;letter-spacing:-.01em;margin:2px 0}
+.kpi .d{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:500;background:var(--soft);color:var(--mute)}
+.kpi .d:empty{display:none}.kpi .d.up{background:color-mix(in srgb,var(--good) 12%,transparent);color:var(--good)}.kpi .d.dn{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}.kpi .d.fl{background:color-mix(in srgb,var(--claret) 10%,transparent)}
+.p{padding:16px 18px;gap:10px}.p h2{font-size:15px;font-weight:600}.grid{gap:14px}
+.ins div{background:var(--soft);border-left:3px solid var(--teal);border-radius:0 8px 8px 0;padding:10px 12px}
+th{font-size:12px;font-weight:600;background:var(--soft)}th:first-child{border-radius:6px 0 0 6px}th:last-child{border-radius:0 6px 6px 0}th,td{border-bottom-color:var(--line)}
+.hb .trk i{border-radius:0 3px 3px 0}
+.drawer{box-shadow:-12px 0 40px #00000022;border-left:1px solid var(--line)}
+@media(min-width:1100px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:600px){.frow{grid-template-columns:1fr 1fr}.toggles{gap:8px}}
+</style>
+</head>
+<body>
+<header class="appbar"><div class="wrap appin">
+<div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="var(--teal)"/><path d="M8 20l4-6 3 4 3-5 4 7z" fill="#fff"/><circle cx="20" cy="10" r="2" fill="#fff"/></svg><div><b>Market Atlas</b><span>Short-let analytics · 10 cities</span></div></div>
+<div class="row"><div class="srch"><input id="q" class="inp" placeholder="Search listing name or ID" aria-label="Search listings"><div class="res" id="qres"></div></div>
+<button class="btn ghost" id="themeBtn" title="Switch light or dark">Theme: auto</button></div></div>
+<div class="wrap"><nav class="tabs" id="tabs"></nav></div></header>
+<div class="bar"><div class="wrap">
+<div class="frow" id="filters">
+<label class="fld"><span>City</span><select class="sel" id="fCity"></select></label>
+<label class="fld"><span>Neighbourhood</span><select class="sel" id="fNb"></select></label>
+<label class="fld"><span>Room type</span><select class="sel" id="fRoom"></select></label>
+<label class="fld"><span>Property</span><select class="sel" id="fProp"></select></label>
+<div class="fld"><span>Nightly price (USD)</span><div class="pair"><input class="inp" id="fPmin" type="number" min="0" placeholder="Min" aria-label="Minimum price USD"><input class="inp" id="fPmax" type="number" min="0" placeholder="Max" aria-label="Maximum price USD"></div></div>
+<div class="fld"><span>Review years</span><div class="pair"><select class="sel" id="fY0" aria-label="From year"></select><select class="sel" id="fY1" aria-label="To year"></select></div></div>
+<label class="fld"><span>Rating</span><select class="sel" id="fRat"><option value="0">Any</option><option value="80">80+</option><option value="90">90+</option><option value="95">95+</option></select></label>
+</div>
+<div class="frow2"><div class="row toggles">
+<label class="chk"><input type="checkbox" id="fAct"> Reviewed in period</label>
+<label class="chk"><input type="checkbox" id="fSup"> Superhosts</label>
+<label class="chk"><input type="checkbox" id="fIns"> Instant book</label>
+<label class="chk"><input type="checkbox" id="fOut"> Hide price outliers</label></div>
+<div class="row"><select class="sel" id="views" aria-label="Saved views"><option value="">Saved views</option></select><button class="btn" id="saveV">Save view</button><button class="btn ghost" id="reset">Reset all</button></div></div>
+<div class="row" id="chips"></div>
+</div></div>
+<main class="wrap">
+<div class="pagehead"><div class="crumbs" id="crumbs"></div><h1 id="title">Ten city Airbnb markets, one set of filters</h1><p class="note" id="sub">Loading 279,712 listings and 5.4 million reviews…</p></div>
+<div id="app"><div class="loading"><h2>Loading the market data</h2><div class="prog"><i id="pbar"></i></div><div class="note" id="ptext">Starting…</div></div></div>
+<p class="note" style="margin:20px 0 40px">Source: the uploaded Listings.csv (279,712 listings) and Reviews.csv (5,373,143 reviews, Nov 2008 to Mar 2021). Prices are nightly asking prices converted to US dollars at approximate early-2021 rates (<span id="fxnote"></span>). Revenue and occupancy are estimates from review counts, not bookings. The data has no review text, so ratings stand in for sentiment.</p>
+</main>
+<div class="tip" id="tip"></div>
+<aside class="drawer" id="drawer" aria-label="Listing detail"></aside>
+<div class="modal" id="modal"><div id="mbody"></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fN=v=>v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+'M':v>=1e4?Math.round(v/1e3)+'k':v>=1e3?(v/1e3).toFixed(1)+'k':String(Math.round(v));
+const fC=v=>v==null||isNaN(v)?'–':'$'+(v>=1e4?fN(v):Math.round(v).toLocaleString('en-US'));
+const fP=v=>v==null||isNaN(v)?'–':(v*100).toFixed(v<.1?1:0)+'%';
+const f1=v=>v==null||isNaN(v)?'–':v.toFixed(1);
+const PAGES=[['overview','Overview'],['pricing','Pricing'],['hosts','Hosts'],['map','Map & neighbourhoods'],['reviews','Reviews & ratings'],['property','Property & rooms'],['trends','Trends'],['teams','Team lenses']];
+const RC=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
+const CC=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)','var(--c8)'];
+let M,N,D={},NAMES=null,HOSTIDS=null;
+const S0={city:-1,nb:-1,room:-1,prop:-1,pmin:'',pmax:'',y0:2014,y1:2021,rat:0,act:false,sup:false,ins:false,out:false};
+let S=Object.assign({},S0);const UI={};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- loading ---------- */
+async function getJSON(url,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(got,total)}
+  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+function decode(j){
+  const A='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_',L=new Uint8Array(128);for(let i=0;i<64;i++)L[A.charCodeAt(i)]=i;
+  N=j.n;M=j.meta;
+  for(const k in j.c){const w=j.w[k],s=j.c[k];const a=w==1?new Uint8Array(N):w==2?new Uint16Array(N):new Uint32Array(N);
+    for(let i=0,p=0;i<N;i++){let v=0;for(let q=0;q<w;q++)v=v*64+L[s.charCodeAt(p++)];a[i]=v}D[k]=a}
+  D.Y=M.years.map(y=>D['y'+y]);
+  M.nbCity=M.nbs.map(x=>x[0]);M.nbName=M.nbs.map(x=>x[1]);
+}
+
+/* ---------- filtering ---------- */
+const yrIdx=()=>[M.years.indexOf(+S.y0),M.years.indexOf(+S.y1)];
+function rv(i,a,b){let s=0;for(let y=a;y<=b;y++)s+=D.Y[y][i];return s}
+function filt(ex){ex=ex||'';const o=[];const pmin=S.pmin===''?-1:+S.pmin,pmax=S.pmax===''?1e9:+S.pmax;const [a,b]=yrIdx();
+  const {ci,nb,rm,pi,usd,rat,fl}=D;
+  for(let i=0;i<N;i++){
+    if(S.city>=0&&!ex.includes('city')&&ci[i]!==S.city)continue;
+    if(S.nb>=0&&!ex.includes('nb')&&nb[i]!==S.nb)continue;
+    if(S.room>=0&&!ex.includes('room')&&rm[i]!==S.room)continue;
+    if(S.prop>=0&&!ex.includes('prop')&&pi[i]!==S.prop)continue;
+    if(!ex.includes('price')&&(usd[i]<pmin||usd[i]>pmax))continue;
+    if(S.rat>0&&(rat[i]===0||rat[i]-1<S.rat))continue;
+    if(S.sup&&!(fl[i]&1))continue;if(S.ins&&!(fl[i]&2))continue;if(S.out&&(fl[i]&16))continue;
+    if(S.act&&rv(i,a,b)===0)continue;
+    o.push(i)}
+  return o}
+function all(){const o=new Array(N);for(let i=0;i<N;i++)o[i]=i;return o}
+function med(arr){if(!arr.length)return NaN;const t=Float64Array.from(arr).sort();const m=t.length>>1;return t.length%2?t[m]:(t[m-1]+t[m])/2}
+function q(arr,p){if(!arr.length)return NaN;const t=Float64Array.from(arr).sort();return t[Math.min(t.length-1,Math.floor(p*t.length))]}
+let hostStamp,gen=0;
+function revYears(){const [a,b]=yrIdx();let yrs=0;for(let y=a;y<=b;y++){const Y=M.years[y];if(Y===2014)continue;yrs+=Y===2021?2/12:1}return yrs}
+function nights(i,a,b,yrs){if(!yrs)return 0;const r=rv(i,a,b)/yrs;const st=Math.max(3,Math.min(D.mn[i],30));return Math.min(255,r/0.5*st)}
+function agg(ix){
+  if(!hostStamp)hostStamp=new Uint32Array(M.nHosts);gen++;
+  const [a,b]=yrIdx();let ay=a;if(M.years[a]===2014&&b>a)ay=a+1;const yrs=revYears();
+  let hosts=0,rs=0,rn=0,sup=0,ins=0,rev=0,out=0,rh=0,rtn=0,revn=0,revsum=0,nsum=0,act=0,ver=0,acc=0;const pr=[];
+  for(const i of ix){const h=D.hi[i];if(hostStamp[h]!==gen){hostStamp[h]=gen;hosts++}
+    pr.push(D.usd[i]);if(D.rat[i]){rs+=D.rat[i]-1;rn++}const f=D.fl[i];if(f&1)sup++;if(f&2)ins++;if(f&4)ver++;if(f&16)out++;
+    if(D.rt[i]){rtn++;if(D.rt[i]===1)rh++}const r=rv(i,a,b);rev+=r;if(r)act++;acc+=D.acc[i];
+    if(!(f&16)){const n=nights(i,a,b,yrs);nsum+=n;revsum+=n*D.usd[i];revn++}}
+  const n=ix.length;
+  return {n,hosts,med:med(pr),rating:rn?rs/rn:NaN,rated:rn/n,sup:sup/n,ins:ins/n,ver:ver/n,rev,act:act/n,out,hour:rtn?rh/rtn:NaN,
+    revenue:revn?revsum/revn:NaN,occ:revn?nsum/revn/365:NaN,ppg:med(ix.map(i=>D.usd[i]/Math.max(1,D.acc[i]))),lph:hosts?n/hosts:NaN}}
+function groups(ix,key,K){const g=Array.from({length:K},()=>[]);for(const i of ix)g[key(i)].push(i);return g}
+function prevRev(ix){const [a,b]=yrIdx();const len=b-a+1;const pa=a-len,pb=a-1;if(pa<0)return null;let s=0;for(const i of ix)s+=rv(i,pa,pb);return s}
+
+/* ---------- UI helpers ---------- */
+const tip=$('#tip');
+function showTip(html,x,y){tip.innerHTML=html;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.max(4,Math.min(innerWidth-w-4,x+14))+'px';tip.style.top=Math.max(4,(y+h+20>innerHeight?y-h-10:y+14))+'px'}
+function hideTip(){tip.style.display='none'}
+document.addEventListener('pointerover',e=>{const t=e.target.closest('[data-tip]');if(t)showTip(t.dataset.tip,e.clientX,e.clientY)});
+document.addEventListener('pointermove',e=>{const t=e.target.closest('[data-tip]');if(t)showTip(t.dataset.tip,e.clientX,e.clientY);else if(!e.target.closest('[data-livetip]'))hideTip()});
+const T=(h,rows)=>esc('<b>'+h+'</b>'+rows.map(r=>'<br>'+r).join(''));
+function hbars(rows,o){o=o||{};const mx=Math.max(...rows.map(r=>r.v),o.ref||0,1e-9);
+  return '<div class="hb">'+rows.map(r=>`<div class="lab" data-act="${esc(r.act||'')}" title="${esc(r.label)}">${esc(r.label)}</div><div class="trk ${r.sel?'sel':''}" data-act="${esc(r.act||'')}" data-tip="${r.tip||''}"><i style="width:${Math.max(0,r.v/mx*100)}%"></i>${o.ref!=null?`<b style="left:${o.ref/mx*100}%"></b>`:''}</div><div class="val">${esc(r.txt)}</div>`).join('')+'</div>'}
+function svgFig(id,cls){return `<div class="fig ${cls||''}" id="${id}"><svg></svg></div>`}
+const ros=[];
+function onSize(id,fn){const el=document.getElementById(id);if(!el)return;const s=el.querySelector('svg,canvas');const draw=()=>fn(el,s,el.clientWidth,el.clientHeight);draw();const ro=new ResizeObserver(draw);ro.observe(el);ros.push(ro)}
+/* columns: data=[{x,label,v,tip,act,sel}] */
+function cols(id,data,o){o=o||{};onSize(id,(el,s,W,H)=>{const P={l:44,r:8,t:10,b:28};const iw=W-P.l-P.r,ih=H-P.t-P.b;const mx=Math.max(...data.map(d=>d.v),1e-9);
+  const bw=iw/data.length;const yt=[0,.5,1].map(f=>mx*f);let g='';
+  for(const t of yt){const y=P.t+ih-t/mx*ih;g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${P.l-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mute)">${esc(o.fmt?o.fmt(t):fN(t))}</text>`}
+  const every=Math.ceil(data.length/(W<520?5:12));
+  data.forEach((d,k)=>{const h=d.v/mx*ih,x=P.l+k*bw;g+=`<rect x="${x+1}" y="${P.t+ih-h}" width="${Math.max(1,bw-2)}" height="${h}" rx="2" fill="${d.sel?'var(--claret)':(d.c||'var(--teal)')}"/><rect x="${x}" y="${P.t}" width="${bw}" height="${ih}" fill="transparent" data-tip="${d.tip||''}" data-act="${esc(d.act||'')}" style="cursor:${d.act?'pointer':'default'}"/>`;
+    if(k%every===0)g+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(d.label)}</text>`});
+  s.innerHTML=g})}
+/* lines: series=[{name,c,pts:[v...]}], xs labels */
+function lines(id,xs,series,o){o=o||{};onSize(id,(el,s,W,H)=>{const P={l:48,r:12,t:10,b:28};const iw=W-P.l-P.r,ih=H-P.t-P.b;
+  const mx=Math.max(1e-9,...series.flatMap(z=>z.pts));const X=k=>P.l+(xs.length<2?iw/2:k/(xs.length-1)*iw),Yp=v=>P.t+ih-v/mx*ih;let g='';
+  for(const f of [0,.5,1]){const y=Yp(mx*f);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${P.l-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mute)">${esc((o.fmt||fN)(mx*f))}</text>`}
+  const every=Math.ceil(xs.length/(W<520?4:10));xs.forEach((x,k)=>{if(k%every===0||k===xs.length-1)g+=`<text x="${X(k)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(x)}</text>`});
+  for(const z of series)g+=`<path d="${z.pts.map((v,k)=>(k?'L':'M')+X(k).toFixed(1)+','+Yp(v).toFixed(1)).join('')}" fill="none" stroke="${z.c}" stroke-width="2"/>`;
+  g+=`<line id="${id}-x" y1="${P.t}" y2="${P.t+ih}" stroke="var(--mute)" stroke-dasharray="3 3" style="display:none"/>`;
+  s.innerHTML=g;el.dataset.livetip=1;
+  el.onpointermove=e=>{const r=el.getBoundingClientRect();const k=Math.max(0,Math.min(xs.length-1,Math.round((e.clientX-r.left-P.l)/iw*(xs.length-1))));
+    const ln=document.getElementById(id+'-x');ln.setAttribute('x1',X(k));ln.setAttribute('x2',X(k));ln.style.display='';
+    showTip('<b>'+esc(xs[k])+'</b>'+series.map(z=>`<br><span style="color:${z.c}">■</span> ${esc(z.name)}: ${esc((o.fmt||fN)(z.pts[k]))}`).join(''),e.clientX,e.clientY)};
+  el.onpointerleave=()=>{hideTip();const ln=document.getElementById(id+'-x');if(ln)ln.style.display='none'}})}
+function legend(items){return '<div class="leg">'+items.map(([n,c])=>`<span style="--c:${c}">${esc(n)}</span>`).join('')+'</div>'}
+/* sortable tables with top/bottom N + export */
+const TBL={};
+function table(id,colsDef,rows,o){o=o||{};TBL[id]={colsDef,rows,o,sort:o.sort??1,dir:o.dir??-1,n:o.n||10,bottom:false};
+  return `<div class="row" style="justify-content:space-between"><div class="row"><select class="sel" data-tn="${id}" aria-label="Rows"><option>10</option><option>25</option><option>50</option><option>100</option></select><button class="btn sm" data-tb="${id}">Show bottom</button></div><button class="btn sm" data-tx="${id}">Export CSV</button></div><div class="scroll" id="${id}"></div>`}
+function drawTable(id){const t=TBL[id];if(!t)return;const el=document.getElementById(id);if(!el)return;const c=t.colsDef[t.sort];
+  const r=t.rows.slice().filter(x=>!t.bottom||c.v(x)==c.v(x)).sort((a,b)=>{const va=c.v(a),vb=c.v(b);if(va!==va)return 1;if(vb!==vb)return -1;return (va>vb?1:va<vb?-1:0)*t.dir*(t.bottom?-1:1)}).slice(0,t.n);
+  el.innerHTML='<table><thead><tr>'+t.colsDef.map((c,k)=>`<th class="${c.num?'n':''}" data-ts="${id}:${k}">${esc(c.h)}${k===t.sort?(t.dir*(t.bottom?-1:1)<0?' ↓':' ↑'):''}</th>`).join('')+'</tr></thead><tbody>'+
+  r.map(x=>`<tr data-act="${esc(t.o.act?t.o.act(x):'')}">`+t.colsDef.map(c=>`<td class="${c.num?'n':''} ${c.cls||''}">${c.html?c.html(x):esc(c.f?c.f(c.v(x)):c.v(x))}</td>`).join('')+'</tr>').join('')+'</tbody></table>'+(r.length?'':'<p class="note">No rows match the filters.</p>');
+  const sel=document.querySelector(`[data-tn="${id}"]`);if(sel)sel.value=t.n;const bb=document.querySelector(`[data-tb="${id}"]`);if(bb){bb.textContent=t.bottom?'Show top':'Show bottom';bb.classList.toggle('on',t.bottom)}}
+function tableCSV(id){const t=TBL[id];const c=t.colsDef;const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return [c.map(x=>q(x.h)).join(',')].concat(t.rows.map(r=>c.map(x=>q(x.csv?x.csv(r):x.v(r))).join(','))).join('\n')}
+let dl=null;
+async function exportCSV(name,text){
+  if(dl){try{await dl.save({filename:name,data:text});return}catch(e){}}
+  openModal(`<h2>Export ${esc(name)}</h2><p class="note">Downloads are not available here, so copy the CSV below.</p><textarea readonly id="csvT"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="cpy">Copy</button><button class="btn" data-close>Close</button></div>`);
+  $('#csvT').value=text;$('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(text);$('#cpy').textContent='Copied'}catch(e){$('#csvT').select();$('#cpy').textContent='Press Ctrl+C'}}}
+function openModal(h){$('#mbody').innerHTML=h;$('#modal').classList.add('open')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.hasAttribute('data-close'))$('#modal').classList.remove('open')});
+
+/* ---------- actions (cross-filter & drill) ---------- */
+function act(a){const [k,v]=a.split(':');const n=+v;
+  if(k==='city'){S.city=S.city===n?-1:n;S.nb=-1}
+  else if(k==='nb'){if(S.nb===n)S.nb=-1;else{S.nb=n;S.city=M.nbCity[n]}}
+  else if(k==='room')S.room=S.room===n?-1:n;
+  else if(k==='prop')S.prop=S.prop===n?-1:n;
+  else if(k==='price'){const [lo,hi]=v.split('-');if(S.pmin===lo&&S.pmax===hi){S.pmin='';S.pmax=''}else{S.pmin=lo;S.pmax=hi}}
+  else if(k==='year'){if(+S.y0===n&&+S.y1===n){S.y0=2014;S.y1=2021;S.act=false}else{S.y0=S.y1=n;S.act=true}}
+  else if(k==='listing'){openListing(n);return}
+  else if(k==='host'){openHost(n);return}
+  else if(k==='go'){location.hash=v;return}
+  render()}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a&&a.dataset.act){act(a.dataset.act);return}
+  const ts=e.target.closest('[data-ts]');if(ts){const [id,k]=ts.dataset.ts.split(':');const t=TBL[id];if(t.sort===+k)t.dir*=-1;else{t.sort=+k;t.dir=-1}drawTable(id);return}
+  const tb=e.target.closest('[data-tb]');if(tb){TBL[tb.dataset.tb].bottom=!TBL[tb.dataset.tb].bottom;drawTable(tb.dataset.tb);return}
+  const tx=e.target.closest('[data-tx]');if(tx){exportCSV(tx.dataset.tx+'.csv',tableCSV(tx.dataset.tx));return}});
+document.addEventListener('change',e=>{const tn=e.target.closest('[data-tn]');if(tn){TBL[tn.dataset.tn].n=+tn.value;drawTable(tn.dataset.tn)}});
+
+/* ---------- filter bar ---------- */
+function fillFilters(){
+  $('#fCity').innerHTML='<option value="-1">All cities</option>'+M.cities.map((c,i)=>`<option value="${i}">${esc(c)}</option>`).join('');
+  $('#fRoom').innerHTML='<option value="-1">All</option>'+M.rooms.map((c,i)=>`<option value="${i}">${esc(c)}</option>`).join('');
+  $('#fProp').innerHTML='<option value="-1">All</option>'+M.props.map((c,i)=>`<option value="${i}">${esc(c)}</option>`).join('');
+  const yo=M.years.map(y=>`<option value="${y}">${y===2014?'≤2014':y===2021?'2021 YTD':y}</option>`).join('');$('#fY0').innerHTML=yo;$('#fY1').innerHTML=yo;
+  $('#fxnote').textContent=M.cities.map(c=>c+' '+M.fx[c][0]+' '+M.fx[c][1]).join(', ');
+  const bind=(id,k,num)=>$(id).addEventListener('change',e=>{S[k]=e.target.type==='checkbox'?e.target.checked:num?+e.target.value:e.target.value;
+    if(k==='city')S.nb=-1;if(k==='nb'&&S.nb>=0)S.city=M.nbCity[S.nb];if((k==='y0'||k==='y1')){if(+S.y0>+S.y1)S[k==='y0'?'y1':'y0']=S[k];S.act=!(+S.y0===2014&&+S.y1===2021)}render()});
+  bind('#fCity','city',1);bind('#fNb','nb',1);bind('#fRoom','room',1);bind('#fProp','prop',1);bind('#fPmin','pmin');bind('#fPmax','pmax');bind('#fY0','y0',1);bind('#fY1','y1',1);bind('#fRat','rat',1);
+  bind('#fAct','act');bind('#fSup','sup');bind('#fIns','ins');bind('#fOut','out');
+  $('#reset').onclick=()=>{S=Object.assign({},S0);render()};
+  $('#saveV').onclick=()=>{openModal(`<h2>Save this view</h2><form id="svf"><p><input class="inp" style="width:100%" id="svn" placeholder="Name, e.g. Paris entire homes" required></p><div class="row"><button class="btn on">Save</button><button type="button" class="btn" data-close>Cancel</button></div></form><h3 style="margin-top:14px">Saved views</h3><div id="svl"></div>`);
+    listViews();$('#svf').onsubmit=e=>{e.preventDefault();const v=ls.get('abnb-views')||[];v.push({name:$('#svn').value.slice(0,60),s:Object.assign({},S),page:page()});ls.set('abnb-views',v);fillViews();listViews();$('#svn').value=''}};
+  $('#views').onchange=e=>{const v=(ls.get('abnb-views')||[])[+e.target.value];if(v){S=Object.assign({},S0,v.s);location.hash=v.page;render()}e.target.value=''};
+  fillViews()}
+function listViews(){const v=ls.get('abnb-views')||[];const el=$('#svl');if(!el)return;el.innerHTML=v.length?v.map((x,k)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${esc(x.name)} <span class="note">· ${esc(x.page)}</span></span><button class="btn sm" data-delv="${k}">Delete</button></div>`).join(''):'<p class="note">None yet. Views are kept in this browser only.</p>';
+  el.querySelectorAll('[data-delv]').forEach(b=>b.onclick=()=>{const v=ls.get('abnb-views')||[];v.splice(+b.dataset.delv,1);ls.set('abnb-views',v);fillViews();listViews()})}
+function fillViews(){const v=ls.get('abnb-views')||[];$('#views').innerHTML='<option value="">Saved views ('+v.length+')</option>'+v.map((x,k)=>`<option value="${k}">${esc(x.name)}</option>`).join('')}
+function syncFilters(){
+  const nbs=M.nbName.map((n,i)=>[n,i]).filter(([n,i])=>S.city<0||M.nbCity[i]===S.city).sort((a,b)=>a[0].localeCompare(b[0]));
+  $('#fNb').innerHTML='<option value="-1">'+(S.city<0?'All neighbourhoods ('+M.nbName.length+')':'All neighbourhoods')+'</option>'+nbs.map(([n,i])=>`<option value="${i}">${esc(n)}${S.city<0?' · '+esc(M.cities[M.nbCity[i]]):''}</option>`).join('');
+  $('#fCity').value=S.city;$('#fNb').value=S.nb;$('#fRoom').value=S.room;$('#fProp').value=S.prop;$('#fPmin').value=S.pmin;$('#fPmax').value=S.pmax;$('#fY0').value=S.y0;$('#fY1').value=S.y1;$('#fRat').value=S.rat;
+  $('#fAct').checked=S.act;$('#fSup').checked=S.sup;$('#fIns').checked=S.ins;$('#fOut').checked=S.out;
+  const ch=[];const add=(t,fn)=>ch.push([t,fn]);
+  if(S.city>=0)add('City: '+M.cities[S.city],()=>{S.city=-1;S.nb=-1});if(S.nb>=0)add('Neighbourhood: '+M.nbName[S.nb],()=>S.nb=-1);
+  if(S.room>=0)add(M.rooms[S.room],()=>S.room=-1);if(S.prop>=0)add(M.props[S.prop],()=>S.prop=-1);
+  if(S.pmin!==''||S.pmax!=='')add('Price $'+(S.pmin||0)+'–'+(S.pmax||'∞'),()=>{S.pmin='';S.pmax=''});
+  if(+S.y0!==2014||+S.y1!==2021)add('Years '+S.y0+'–'+S.y1,()=>{S.y0=2014;S.y1=2021;S.act=false});
+  if(S.rat)add('Rating '+S.rat+'+',()=>S.rat=0);if(S.act)add('Reviewed in period',()=>S.act=false);if(S.sup)add('Superhosts',()=>S.sup=false);if(S.ins)add('Instant book',()=>S.ins=false);if(S.out)add('No price outliers',()=>S.out=false);
+  const el=$('#chips');el.innerHTML=ch.length?ch.map(([t],k)=>`<span class="chip">${esc(t)}<button data-chip="${k}" aria-label="Remove ${esc(t)}">×</button></span>`).join(''):'';
+  el.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{ch[+b.dataset.chip][1]();render()});
+  const cr=['<a data-act="city:'+S.city+'">All cities</a>'];if(S.city>=0)cr.push(S.nb>=0?`<a data-act="nb:${S.nb}">${esc(M.cities[S.city])}</a>`:esc(M.cities[S.city]));if(S.nb>=0)cr.push(esc(M.nbName[S.nb]));
+  $('#crumbs').innerHTML=(S.city<0?'All cities':cr.join(' › '))+(S.city<0?' <span class="note">· click a city to drill in</span>':S.nb<0?' <span class="note">· click a neighbourhood to drill in</span>':' <span class="note">· click a listing for detail</span>');
+  ls.set('abnb-state',S)}
+
+/* ---------- pages ---------- */
+const page=()=>{const h=location.hash.slice(1);return PAGES.some(p=>p[0]===h)?h:'overview'};
+function kpi(l,v,d,cls,t){return `<div class="kpi" ${t?`data-tip="${t}"`:''}><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="d ${cls||''}">${esc(d||'')}</div></div>`}
+function dl_(a,b,f,unit){if(!(b>0)||a!==a)return['',''];if(CUR_ALL)return['',''];const r=a/b-1;return[(r>=0?'▲ ':'▼ ')+(unit==='pt'?f1(Math.abs(a-b)*100)+' pts':Math.abs(r*100).toFixed(1)+'%')+' vs all listings',r>=0?'up':'dn']}
+let BASE=null,CUR_ALL=false;
+function kpiStrip(ix,A){const B=BASE;CUR_ALL=A.n===N;const yrs=yrIdx();
+  const pr=prevRev(ix);const rd=pr?[(A.rev>=pr?'▲ ':'▼ ')+Math.abs((A.rev/pr-1)*100).toFixed(1)+'% vs previous '+(yrs[1]-yrs[0]+1)+' yr',A.rev>=pr?'up':'dn']:['share '+fP(A.rev/B.rev)+' of all reviews',''];
+  const k=[['Listings',fN(A.n),[A.n<N?fP(A.n/N)+' of all listings':'all 10 cities','']],['Hosts',fN(A.hosts),[f1(A.lph)+' listings per host','']],
+  ['Median nightly price',fC(A.med),dl_(A.med,B.med)],['Price per guest',fC(A.ppg),dl_(A.ppg,B.ppg)],['Average rating',f1(A.rating),dl_(A.rating,B.rating)],
+  ['Superhost share',fP(A.sup),dl_(A.sup,B.sup,0,'pt')],['Reviews in period',fN(A.rev),rd],['Est. annual revenue / listing',fC(A.revenue),dl_(A.revenue,B.revenue)],
+  ['Est. occupancy',fP(A.occ),dl_(A.occ,B.occ,0,'pt')],['Price outliers',fN(A.out),[fP(A.out/A.n)+' flagged','fl']]];
+  return '<div class="kpis">'+k.map(([l,v,[d,c]])=>kpi(l,v,d,c,l.startsWith('Est.')?esc('<b>Review-based estimate</b><br>Reviews per year ÷ 50% review rate × stay length (min nights, at least 3), capped at 70% occupancy. Price outliers excluded.'):l==='Price outliers'?esc('<b>Outlier rule</b><br>Price above Q3 + 3×IQR, or zero, within the same city and room type.'):'')).join('')+'</div>'}
+function cityRows(ix,metric,fmt){const g=groups(ix,i=>D.ci[i],M.cities.length);return g.map((x,c)=>({c,x})).filter(r=>r.x.length)}
+
+const R={};
+R.overview=()=>{const ix=filt(),A=agg(ix);const ixc=filt('city nb');const gc=groups(ixc,i=>D.ci[i],M.cities.length);
+  const cr=gc.map((x,c)=>({c,a:x.length?agg(x):null})).filter(r=>r.a);
+  const big=cr.slice().sort((a,b)=>b.a.n-a.a.n)[0],dear=cr.slice().sort((a,b)=>b.a.med-a.a.med)[0];
+  const [a,b]=yrIdx();const yr=M.years.map((y,k)=>{let s=0;for(const i of ix)s+=D.Y[k][i];return s});
+  const k19=M.years.indexOf(2019),k20=M.years.indexOf(2020);const drop=yr[k19]?yr[k20]/yr[k19]-1:NaN;
+  $('#title').textContent=S.city<0?`${big?M.cities[big.c]:'–'} has the most listings; ${dear?M.cities[dear.c]:'–'} is the priciest at ${dear?fC(dear.a.med):'–'} a night`:`${M.cities[S.city]}${S.nb>=0?', '+M.nbName[S.nb]:''}: ${fN(A.n)} listings at a ${fC(A.med)} median night`;
+  const sup=ix.filter(i=>D.fl[i]&1),non=ix.filter(i=>!(D.fl[i]&1));const as=agg(sup),an=agg(non);
+  const rmg=groups(ix,i=>D.rm[i],4);
+  const ins=[`Reviews in 2020 were ${isNaN(drop)?'–':fP(Math.abs(drop))} ${drop<0?'below':'above'} 2019, the pandemic year for travel.`,
+    `Superhosts rate ${f1(as.rating)} against ${f1(an.rating)} for other hosts and charge ${fC(as.med)} against ${fC(an.med)}.`,
+    `${fP(rmg[0].length/Math.max(1,ix.length))} of listings are entire places; private rooms are ${fP(rmg[1].length/Math.max(1,ix.length))}.`,
+    `${fN(A.out)} listings carry an outlier price flag; hide them with the filter above.`];
+  return kpiStrip(ix,A)+`<div class="grid">
+  <section class="p w12"><h2>What stands out</h2><div class="ins">${ins.map(t=>`<div>${esc(t)}</div>`).join('')}</div></section>
+  <section class="p w8" id="ov-cities"><div class="ph"><h2>Cities compared</h2><span class="note">Click a row to drill into a city</span></div>
+  ${table('t-cities',[{h:'City',v:r=>M.cities[r.c]},{h:'Listings',v:r=>r.a.n,f:fN,num:1},{h:'Hosts',v:r=>r.a.hosts,f:fN,num:1},{h:'Median $',v:r=>r.a.med,f:fC,num:1},{h:'Rating',v:r=>r.a.rating,f:f1,num:1},{h:'Superhost',v:r=>r.a.sup,f:fP,num:1},{h:'Reviews',v:r=>r.a.rev,f:fN,num:1},{h:'Est. revenue',v:r=>r.a.revenue,f:fC,num:1}],cr,{act:r=>'city:'+r.c,n:10})}</section>
+  <section class="p w4"><h2>Room type mix</h2>${hbars(rmg.map((x,k)=>({label:M.rooms[k],v:x.length,txt:fP(x.length/Math.max(1,ix.length)),act:'room:'+k,sel:S.room===k,tip:T(M.rooms[k],[fN(x.length)+' listings','Click to filter'])})))}
+  <h2 style="margin-top:10px">Reviews per year</h2>${svgFig('ov-yr')}</section></div>`;
+};
+R.overview.after=()=>{drawTable('t-cities');const ix=filt();const yr=M.years.map((y,k)=>{let s=0;for(const i of ix)s+=D.Y[k][i];return s});
+  cols('ov-yr',M.years.map((y,k)=>({label:y===2014?'≤14':String(y).slice(2),v:yr[k],sel:+S.y0===y&&+S.y1===y,act:'year:'+y,tip:T(y===2014?'2014 and earlier':String(y),[fN(yr[k])+' reviews','Click to filter to this year'])})))};
+
+R.pricing=()=>{const ix=filt(),A=agg(ix);
+  $('#title').textContent=`The median night costs ${fC(A.med)}, or ${fC(A.ppg)} per guest`;
+  const ixc=filt('city nb'),gc=groups(ixc,i=>D.ci[i],M.cities.length);const cm=gc.map(x=>med(x.map(i=>D.usd[i])));
+  const gr=groups(filt('room'),i=>D.rm[i],4);
+  const heat=M.cities.map((c,ci)=>M.rooms.map((r,ri)=>{const x=gc[ci].filter(i=>D.rm[i]===ri&&(S.room<0||true));return [x.length,med(x.map(i=>D.usd[i]))]}));
+  const hv=heat.flat().filter(v=>v[0]>=20).map(v=>v[1]);const hmx=Math.max(...hv,1);
+  const acc=groups(ix,i=>Math.min(D.acc[i],10),11);
+  const outs=ix.filter(i=>D.fl[i]&16);
+  return kpiStrip(ix,A)+`<div class="grid">
+  <section class="p w12"><div class="ph"><h2>Nightly price distribution (USD)</h2><span class="note">Click a bar to set the price range · ignores the price filter</span></div>${svgFig('pr-hist')}</section>
+  <section class="p"><h2>Median price by city</h2><span class="note">Line marks the median across the filter</span>${hbars(gc.map((x,c)=>({label:M.cities[c],v:cm[c]||0,txt:fC(cm[c]),act:'city:'+c,sel:S.city===c,tip:T(M.cities[c],['Median '+fC(cm[c]),fN(x.length)+' listings','Local: '+M.fx[M.cities[c]][0]+' '+fN((cm[c]||0)/M.fx[M.cities[c]][1])])})).filter((r,c)=>gc[c].length),{ref:A.med})}</section>
+  <section class="p"><h2>Median price by room type</h2>${hbars(gr.map((x,k)=>({label:M.rooms[k],v:med(x.map(i=>D.usd[i]))||0,txt:fC(med(x.map(i=>D.usd[i]))),act:'room:'+k,sel:S.room===k,tip:T(M.rooms[k],[fN(x.length)+' listings'])})))}
+  <h2 style="margin-top:8px">Median price by guests accommodated</h2>${hbars(acc.map((x,k)=>({label:k===10?'10+ guests':k+' guest'+(k===1?'':'s'),v:med(x.map(i=>D.usd[i]))||0,txt:fC(med(x.map(i=>D.usd[i]))),tip:T((k===10?'10+':k)+' guests',[fN(x.length)+' listings'])})).filter((r,k)=>k>0&&acc[k].length))}</section>
+  <section class="p w12"><div class="ph"><h2>Median price, city by room type</h2><span class="note">Darker is pricier · cells under 20 listings left blank</span></div><div class="scroll"><table><thead><tr><th>City</th>${M.rooms.map(r=>`<th class="n">${esc(r)}</th>`).join('')}</tr></thead><tbody>${heat.map((row,ci)=>gc[ci].length?`<tr data-act="city:${ci}"><td>${esc(M.cities[ci])}</td>${row.map(([n,m],ri)=>`<td class="n" data-tip="${T(M.cities[ci]+' · '+M.rooms[ri],[fN(n)+' listings','Median '+fC(m)])}" style="background:${n>=20?`color-mix(in srgb,var(--teal) ${Math.round(m/hmx*85)}%,transparent)`:'transparent'};color:${n>=20&&m/hmx>.5?'var(--bg)':'inherit'}">${n>=20?fC(m):''}</td>`).join('')}</tr>`:'').join('')}</tbody></table></div></section>
+  <section class="p w12"><div class="ph"><h2>Price outliers</h2><span class="note">${fN(outs.length)} listings priced above Q3 + 3×IQR (or at zero) for their city and room type</span></div>
+  ${table('t-out',[{h:'Listing',v:i=>listName(i),cls:'nm'},{h:'City',v:i=>M.cities[D.ci[i]]},{h:'Neighbourhood',v:i=>M.nbName[D.nb[i]]},{h:'Room',v:i=>M.rooms[D.rm[i]]},{h:'Price $',v:i=>D.usd[i],f:fC,num:1},{h:'City-room median',v:i=>BASE.crMed[D.ci[i]][D.rm[i]],f:fC,num:1},{h:'× median',v:i=>D.usd[i]/BASE.crMed[D.ci[i]][D.rm[i]],f:v=>v.toFixed(1)+'×',num:1}],outs,{act:i=>'listing:'+i,sort:4})}</section></div>`};
+R.pricing.after=()=>{drawTable('t-out');const ix=filt('price');const ed=[0,25,50,75,100,150,200,300,500,1000,1e9];const c=new Array(ed.length-1).fill(0);
+  for(const i of ix){const p=D.usd[i];for(let k=0;k<c.length;k++)if(p<ed[k+1]){c[k]++;break}}
+  cols('pr-hist',c.map((v,k)=>{const lo=ed[k],hi=ed[k+1]===1e9?'':ed[k+1]-1;return{label:'$'+lo+(hi===''?'+':'–'+(hi+1)),v,act:'price:'+lo+'-'+hi,sel:S.pmin===String(lo)&&S.pmax===String(hi),tip:T('$'+lo+(hi===''?' and up':' to $'+hi),[fN(v)+' listings',fP(v/Math.max(1,ix.length))+' of filtered'])}}))};
+
+R.hosts=()=>{const ix=filt(),A=agg(ix);const hm=new Map();
+  for(const i of ix){const h=D.hi[i];let r=hm.get(h);if(!r){r={h,n:0,pr:[],rs:0,rn:0,rev:0,cities:new Set(),sup:D.fl[i]&1,rt:D.rt[i],hs:D.hs[i],hl:D.hl[i],i};hm.set(h,r)}r.n++;r.pr.push(D.usd[i]);if(D.rat[i]){r.rs+=D.rat[i]-1;r.rn++}r.cities.add(D.ci[i]);r.rev+=rv(i,...yrIdx())}
+  const hs=[...hm.values()];const b=[0,0,0,0],bl=[0,0,0,0];for(const r of hs){const k=r.n===1?0:r.n<=5?1:r.n<=20?2:3;b[k]++;bl[k]+=r.n}
+  const multi=(bl[1]+bl[2]+bl[3])/Math.max(1,ix.length);
+  $('#title').textContent=`${fP(multi)} of listings belong to hosts with more than one listing`;
+  const rt=[0,0,0,0,0];for(const i of ix)rt[D.rt[i]]++;const rtn=rt[1]+rt[2]+rt[3]+rt[4];
+  const tg=groups(ix,i=>D.hs[i]?Math.min(13,Math.floor((D.hs[i]-1)/12)):14,15);
+  const sup=ix.filter(i=>D.fl[i]&1),non=ix.filter(i=>!(D.fl[i]&1));const as=agg(sup),an=agg(non);
+  for(const r of hs){r.med=med(r.pr);r.rat=r.rn?r.rs/r.rn:NaN}
+  return kpiStrip(ix,A)+`<div class="grid">
+  <section class="p w4"><h2>Hosts by portfolio size</h2>${hbars(['1 listing','2–5','6–20','21+'].map((l,k)=>({label:l,v:bl[k],txt:fP(bl[k]/Math.max(1,ix.length))+' of listings',tip:T(l,[fN(b[k])+' hosts',fN(bl[k])+' listings'])})))}<span class="note">Counts listings inside the current filter</span></section>
+  <section class="p w4"><h2>Response time</h2>${hbars(M.rt.map((l,k)=>({label:l,v:rt[k+1],txt:fP(rt[k+1]/Math.max(1,rtn)),tip:T(l,[fN(rt[k+1])+' listings'])})))}<span class="note">${fP(rt[0]/Math.max(1,ix.length))} of listings have no response-time data</span></section>
+  <section class="p w4"><h2>Superhosts against the rest</h2><div class="cmp"><div class="h">Measure</div><div class="h">Superhost</div><div class="h">Other</div><div class="h">Gap</div>
+  ${[['Rating',as.rating,an.rating,f1],['Median price',as.med,an.med,fC],['Est. occupancy',as.occ,an.occ,fP],['Est. revenue',as.revenue,an.revenue,fC],['Instant book',as.ins,an.ins,fP]].map(([l,x,y,f])=>`<div>${l}</div><div>${esc(f(x))}</div><div>${esc(f(y))}</div><div class="${x>=y?'up':'dn'}">${x>=y?'▲':'▼'} ${esc(Math.abs((x/y-1)*100).toFixed(0))}%</div>`).join('')}</div></section>
+  <section class="p w12"><h2>Listings by the year their host joined</h2>${svgFig('h-ten')}</section>
+  <section class="p w12"><div class="ph"><h2>Largest hosts in the filter</h2><span class="note">Click a row for the host's portfolio</span></div>
+  ${table('t-hosts',[{h:'Host',v:r=>hostLabel(r.h)},{h:'Listings here',v:r=>r.n,num:1},{h:'Total listings',v:r=>r.hl,num:1},{h:'Cities',v:r=>[...r.cities].map(c=>M.cities[c]).join(', ')},{h:'Median $',v:r=>r.med,f:fC,num:1},{h:'Rating',v:r=>r.rat,f:f1,num:1},{h:'Reviews',v:r=>r.rev,f:fN,num:1},{h:'Superhost',v:r=>r.sup?'Yes':'No'}],hs,{act:r=>'host:'+r.h,sort:1})}</section></div>`};
+R.hosts.after=()=>{drawTable('t-hosts');const ix=filt();const tg=new Array(14).fill(0);for(const i of ix)if(D.hs[i])tg[Math.min(13,Math.floor((D.hs[i]-1)/12))]++;
+  cols('h-ten',tg.map((v,k)=>({label:String(2008+k),v,tip:T('Hosts joined '+(2008+k),[fN(v)+' listings'])})))};
+
+R.map=()=>{const ix=filt();const A=agg(ix);const city=S.city>=0?S.city:(UI.mapCity??M.cities.indexOf('Paris'));UI.mapCity=city;
+  const ic=ix.filter(i=>D.ci[i]===city);const g=groups(filt('nb').filter(i=>D.ci[i]===city),i=>D.nb[i],M.nbName.length);
+  const rows=g.map((x,k)=>({k,x})).filter(r=>r.x.length).map(r=>{const a=agg(r.x);return{k:r.k,n:r.x.length,med:a.med,rat:a.rating,rev:a.revenue,ent:r.x.filter(i=>D.rm[i]===0).length/r.x.length}});
+  const ms=rows.filter(r=>r.n>=10).map(r=>Math.log(r.med));const mu=ms.reduce((a,b)=>a+b,0)/Math.max(1,ms.length),sd=Math.sqrt(ms.reduce((a,b)=>a+(b-mu)**2,0)/Math.max(1,ms.length))||1;
+  for(const r of rows){r.z=r.n>=10?(Math.log(r.med)-mu)/sd:0}UI.nbRows=rows;
+  const anom=rows.filter(r=>Math.abs(r.z)>=2).length;
+  $('#title').textContent=`${M.cities[city]}: ${fN(ic.length)} listings across ${rows.length} neighbourhoods${anom?`, ${anom} priced unusually`:''}`;
+  const o=(v,l,cur)=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`;const L=UI.mapLayer||'both',SH=UI.mapShade||'med',BY=UI.mapBy||'price';
+  return kpiStrip(ix,A)+`<div class="grid">
+  <section class="p w8"><div class="ph"><h2>${esc(M.cities[city])} on the map</h2><div class="row">${S.city<0?`<select class="sel" id="mapC" aria-label="Map city">${M.cities.map((c,i)=>o(i,esc(c),city)).join('')}</select>`:''}
+  <select class="sel" id="mapL" aria-label="Layers">${o('both','Dots and areas',L)}${o('dots','Listing dots',L)}${o('areas','Neighbourhood areas',L)}</select>
+  <select class="sel" id="mapBy" aria-label="Colour dots by">${o('price','Dots by price',BY)}${o('room','Dots by room type',BY)}${o('rating','Dots by rating',BY)}</select>
+  <select class="sel" id="mapSh" aria-label="Shade areas by">${o('med','Areas by median price',SH)}${o('rat','Areas by rating',SH)}${o('n','Areas by listings',SH)}${o('rev','Areas by est. revenue',SH)}</select></div></div>
+  <div class="fig tall" id="map" style="touch-action:none;cursor:grab;border-radius:8px;overflow:hidden"><canvas></canvas>
+  <div style="position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px"><button class="btn sm" id="zIn" aria-label="Zoom in">+</button><button class="btn sm" id="zOut" aria-label="Zoom out">−</button><button class="btn sm" id="zFit" aria-label="Reset view">⤢</button></div>
+  <div class="note" id="mapAttr" style="position:absolute;left:6px;bottom:4px;background:var(--panel);padding:1px 6px;border-radius:4px;font-size:11px"></div></div>
+  <div id="mapLeg"></div><span class="note">Drag to pan, scroll or use + and − to zoom. Hover for detail; click a dot to open the listing, or an area to drill into that neighbourhood.</span></section>
+  <section class="p w4"><div class="ph"><h2>Neighbourhoods</h2><span class="note">Click to drill in · ⚑ median price 2+ SD from the city's norm</span></div>
+  ${table('t-nb',[{h:'Neighbourhood',v:r=>M.nbName[r.k],html:r=>(Math.abs(r.z)>=2?'<span class="fl" title="Price anomaly">⚑ </span>':'')+esc(M.nbName[r.k])},{h:'Listings',v:r=>r.n,f:fN,num:1},{h:'Median $',v:r=>r.med,f:fC,num:1},{h:'Rating',v:r=>r.rat,f:f1,num:1},{h:'Entire place',v:r=>r.ent,f:fP,num:1},{h:'Price z',v:r=>r.z,f:v=>v.toFixed(1),num:1}],rows,{act:r=>'nb:'+r.k,sort:1,n:25})}</section></div>`};
+const MAPC={};
+function mapData(c){if(!MAPC[c])MAPC[c]=getJSON('maps/map-'+c+'.json').catch(()=>null);return MAPC[c]}
+R.map.after=async()=>{drawTable('t-nb');const city=UI.mapCity;const ix=filt().filter(i=>D.ci[i]===city);const by=UI.mapBy||'price',layer=UI.mapLayer||'both',sh=UI.mapShade||'med';
+  const bindSel=(id,k)=>{const e=$(id);if(e)e.onchange=ev=>{UI[k]=k==='mapCity'?+ev.target.value:ev.target.value;if(k==='mapCity')UI.view=null;render()}};
+  bindSel('#mapC','mapCity');bindSel('#mapBy','mapBy');bindSel('#mapL','mapLayer');bindSel('#mapSh','mapShade');
+  const el=$('#map');const cv=el.querySelector('canvas');const md=await mapData(city);if(!document.body.contains(el))return;
+  const col=v=>{const d=document.createElement('i');d.style.color=v;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c};
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+  const P=dark?{sea:'#13252b',land:'#2a211d',park:'#25351f',water:'#1b3a44',road:['#6b5a52','#584a44','#4a3e39','#3d332f'],nb:'#c9b5ad'}:{sea:'#cfe4ee',land:'#f4f4f2',park:'#dbeed3',water:'#b9dbe8',road:['#ffffff','#ffffff','#ffffff','#ffffff'],cas:'#d9dcdf',nb:'#5f6670'};
+  const RCc=RC.map(col),teal=col('var(--teal)'),lo=col('var(--teal2)'),cl=col('var(--claret)'),mute=col('var(--mute)'),ink=col('var(--ink)');
+  // projection: world units from map bbox (or listing bbox)
+  const lb=M.bbox[city];const bb=md?md.bb:lb;const latC=(bb[0]+bb[1])/2,cs=Math.cos(latC*Math.PI/180);const K=1000/((bb[3]-bb[2])*cs);
+  const PX=lon=>(lon-bb[2])*cs*K,PY=lat=>(bb[1]-lat)*K;const WW=PX(bb[3]),WH=PY(bb[0]);
+  const mkRing=(p,a)=>{let x=0,y=0;for(let k=0;k<a.length;k+=2){x+=a[k];y+=a[k+1];const X=PX(x/1e5),Y=PY(y/1e5);k?p.lineTo(X,Y):p.moveTo(X,Y)}};
+  const poly=list=>{const p=new Path2D();for(const rings of list){for(const r of rings){mkRing(p,r);p.closePath()}}return p};
+  const C=md?(md._c||(md._c={sea:poly(md.sea||[]),water:poly(md.water),park:poly(md.park),roads:[0,1,2,3].map(c=>{const p=new Path2D();for(const r of md.road)if(r[0]===c){mkRing(p,r.slice(1))}return p}),
+    river:(()=>{const p=new Path2D();for(const r of md.river)mkRing(p,r);return p})(),nb:md.nb.map(([k,ps])=>[k,poly(ps)])})):null;
+  // listing points in world coords
+  const pts=new Float32Array(ix.length*2);ix.forEach((i,k)=>{const lon=lb[2]+D.lo[i]/4095*(lb[3]-lb[2]),lat=lb[0]+D.la[i]/4095*(lb[1]-lb[0]);pts[2*k]=PX(lon);pts[2*k+1]=PY(lat)});
+  const pq=[.2,.4,.6,.8].map(p=>q(ix.map(i=>D.usd[i]),p));
+  const dotCol=i=>{if(by==='room')return RCc[D.rm[i]];if(by==='rating'){const v=D.rat[i]-1;return D.rat[i]===0?mute:v<90?cl:v<98?lo:teal}const p=D.usd[i];return p<pq[1]?lo:p<pq[3]?teal:cl};
+  // neighbourhood shading
+  const nbm=new Map(UI.nbRows.map(r=>[r.k,r]));const sv=r=>r?(sh==='med'?r.med:sh==='rat'?r.rat:sh==='n'?r.n:r.rev):NaN;
+  const vals=UI.nbRows.map(sv).filter(v=>v===v).sort((a,b)=>a-b);const brk=[.2,.4,.6,.8].map(p=>vals[Math.floor(p*(vals.length-1))]);
+  const rgb=c=>c[0]==='#'?[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)):(c.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number);const mix=(a,b,p)=>{const A=rgb(a),B=rgb(b);return 'rgb('+A.map((v,k)=>Math.round(v*p+B[k]*(1-p))).join(',')+')'};const shades=[.12,.3,.48,.66,.86].map(p=>mix(teal,P.land,p));const shadeOf=v=>v!==v?null:shades[v<brk[0]?0:v<brk[1]?1:v<brk[2]?2:v<brk[3]?3:4];
+  const fmtS=v=>sh==='med'||sh==='rev'?fC(v):sh==='rat'?f1(v):fN(v);const shName={med:'median price',rat:'rating',n:'listings',rev:'est. revenue'}[sh];
+  $('#mapAttr').textContent=md&&md.road.length?'Map data © OpenStreetMap contributors · Coastline: geo-maps (OSM) · Boundaries: Inside Airbnb':md?'Coastline © OpenStreetMap contributors (geo-maps) · Rivers: Natural Earth':'Basemap unavailable';
+  const legs=[];if(layer!=='areas')legs.push(by==='room'?legend(M.rooms.map((r,k)=>[r,RC[k]])):by==='rating'?legend([['Rating below 90','var(--claret)'],['90 to 97','var(--teal2)'],['98+','var(--teal)'],['No rating','var(--mute)']]):legend([['Dots: under '+fC(pq[1]),'var(--teal2)'],[fC(pq[1])+' to '+fC(pq[3]),'var(--teal)'],['Over '+fC(pq[3]),'var(--claret)']]));
+  if(layer!=='dots'&&C&&C.nb.length)legs.push(legend(shades.map((s,k)=>['Areas '+shName+': '+(k===0?'under '+fmtS(brk[0]):k===4?fmtS(brk[3])+'+':fmtS(brk[k-1])+'–'+fmtS(brk[k])),s])));
+  if(layer!=='dots'&&C&&!C.nb.length)legs.push('<span class="note">Neighbourhood boundaries are not available for this city yet.</span>');
+  $('#mapLeg').innerHTML=legs.join('');
+  let W=0,H=0,dpr=1;const V=UI.view&&UI.view.city===city?UI.view:(UI.view={city,k:0,tx:0,ty:0});
+  const fit=()=>{const x0=PX(lb[2]),x1=PX(lb[3]),y0=PY(lb[1]),y1=PY(lb[0]);V.k=Math.min((W-20)/(x1-x0),(H-20)/(y1-y0));V.tx=(W-(x1+x0)*V.k)/2;V.ty=(H-(y1+y0)*V.k)/2};
+  const ctx=cv.getContext('2d');let raf=0;
+  const draw=()=>{raf=0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=P.land;ctx.fillRect(0,0,W,H);
+    ctx.setTransform(dpr*V.k,0,0,dpr*V.k,dpr*V.tx,dpr*V.ty);const px=1/V.k;const z=V.k*WW/1000;
+    if(C){ctx.lineCap='round';ctx.lineJoin='round';
+      if(layer!=='dots'){for(const [k,p] of C.nb){const f=shadeOf(sv(nbm.get(k)));if(f){ctx.globalAlpha=layer==='areas'?.9:.5;ctx.fillStyle=f;ctx.fill(p,'evenodd');ctx.globalAlpha=1}}}
+      ctx.fillStyle=P.sea;ctx.fill(C.sea,'evenodd');ctx.fillStyle=P.park;ctx.globalAlpha=layer==='areas'?.5:1;ctx.fill(C.park,'evenodd');ctx.globalAlpha=1;ctx.fillStyle=P.water;ctx.fill(C.water,'evenodd');
+      ctx.strokeStyle=P.water;ctx.lineWidth=2*px;ctx.stroke(C.river);
+      const wd=[2.4,1.7,1.1,.7];for(let c=3;c>=0;c--){if(c===3&&z<2.2)continue;if(c===2&&z<1.2)continue;const w=Math.max(.6,wd[c]*Math.min(2.4,Math.sqrt(z)/1.6));
+        ctx.globalAlpha=layer==='areas'?.6:1;if(P.cas){ctx.strokeStyle=P.cas;ctx.lineWidth=(w+1)*px;ctx.stroke(C.roads[c])}ctx.strokeStyle=P.road[c];ctx.lineWidth=w*px;ctx.stroke(C.roads[c]);ctx.globalAlpha=1}
+      ctx.strokeStyle=P.nb;ctx.globalAlpha=.55;ctx.lineWidth=.8*px;for(const [k,p] of C.nb)ctx.stroke(p);ctx.globalAlpha=1;
+      for(const [k,p] of C.nb)if(k===S.nb||k===UI.hoverNb){ctx.strokeStyle=k===S.nb?cl:ink;ctx.lineWidth=2.5*px;ctx.stroke(p)}}
+    if(layer!=='areas'){const r=Math.min(6,(ix.length>30000?1.1:ix.length>5000?1.6:2.6)*Math.max(1,Math.sqrt(V.k*WW/1000)/1.3))*px;ctx.globalAlpha=layer==='both'?.75:.85;
+      for(let k=0;k<ix.length;k++){ctx.fillStyle=dotCol(ix[k]);ctx.fillRect(pts[2*k]-r/2,pts[2*k+1]-r/2,r,r)}ctx.globalAlpha=1}};
+  const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
+  const size=()=>{W=el.clientWidth;H=el.clientHeight;dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;if(!V.k)fit();draw()};
+  size();const ro=new ResizeObserver(size);ro.observe(el);ros.push(ro);
+  // spatial grid for hover (world coords)
+  const cell=8,grid=new Map();for(let k=0;k<ix.length;k++){const key=Math.floor(pts[2*k]/cell)+','+Math.floor(pts[2*k+1]/cell);let a=grid.get(key);if(!a)grid.set(key,a=[]);a.push(k)}
+  const toW=e=>{const R0=cv.getBoundingClientRect();const sx=e.clientX-R0.left,sy=e.clientY-R0.top;return[(sx-V.tx)/V.k,(sy-V.ty)/V.k,sx,sy]};
+  const nearDot=e=>{if(layer==='areas')return -1;const [x,y]=toW(e);const rad=8/V.k;let best=-1,bd=rad*rad;const gx=Math.floor(x/cell),gy=Math.floor(y/cell),span=Math.ceil(rad/cell);
+    for(let dx=-span;dx<=span;dx++)for(let dy=-span;dy<=span;dy++){const a=grid.get((gx+dx)+','+(gy+dy));if(a)for(const k of a){const d=(pts[2*k]-x)**2+(pts[2*k+1]-y)**2;if(d<bd){bd=d;best=k}}}return best<0?-1:ix[best]};
+  const nearNb=e=>{if(!C)return -1;const [,,sx,sy]=toW(e);ctx.setTransform(dpr*V.k,0,0,dpr*V.k,dpr*V.tx,dpr*V.ty);for(const [k,p] of C.nb)if(ctx.isPointInPath(p,sx*dpr,sy*dpr,'evenodd'))return k;return -1};
+  const zoomAt=(f,sx,sy)=>{const nk=Math.max(V.k0||0,Math.min(V.k*f,(W/WW)*60));const ff=nk/V.k;V.tx=sx-(sx-V.tx)*ff;V.ty=sy-(sy-V.ty)*ff;V.k=nk;req()};
+  if(!V.k0)V.k0=V.k*.6;
+  el.onwheel=e=>{e.preventDefault();const R0=cv.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-R0.left,e.clientY-R0.top)};
+  $('#zIn').onclick=e=>{e.stopPropagation();zoomAt(1.6,W/2,H/2)};$('#zOut').onclick=e=>{e.stopPropagation();zoomAt(1/1.6,W/2,H/2)};$('#zFit').onclick=e=>{e.stopPropagation();fit();req()};
+  const ptrs=new Map();let drag=null,moved=0,pinch=null;
+  el.onpointerdown=e=>{if(e.target.closest('button'))return;el.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;
+    if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:V.k}}else drag=[e.clientX,e.clientY,V.tx,V.ty];el.style.cursor='grabbing'};
+  el.onpointermove=e=>{if(ptrs.has(e.pointerId)){ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+      if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const R0=cv.getBoundingClientRect();zoomAt(pinch.k*d/pinch.d/V.k,(a[0]+b[0])/2-R0.left,(a[1]+b[1])/2-R0.top);moved=99;return}
+      if(drag){const dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));V.tx=drag[2]+dx;V.ty=drag[3]+dy;req();hideTip();return}}
+    const i=nearDot(e);if(i>=0){if(UI.hoverNb!==-1){UI.hoverNb=-1;req()}showTip(`<b>${esc(listName(i))}</b><br>${esc(M.nbName[D.nb[i]])} · ${esc(M.rooms[D.rm[i]])}<br>${esc(fC(D.usd[i]))} a night · rating ${D.rat[i]?D.rat[i]-1:'–'}<br>${esc(fN(rv(i,0,7)))} reviews`,e.clientX,e.clientY);return}
+    const k=nearNb(e);if(k!==UI.hoverNb){UI.hoverNb=k;req()}
+    if(k>=0){const r=nbm.get(k);showTip(`<b>${esc(M.nbName[k])}</b><br>${r?`${esc(fN(r.n))} listings · median ${esc(fC(r.med))}<br>rating ${esc(f1(r.rat))} · est. revenue ${esc(fC(r.rev))}`:'No listings in the filter'}<br>Click to drill in`,e.clientX,e.clientY)}else hideTip()};
+  el.onpointerup=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size){drag=null;el.style.cursor='grab';
+    if(moved<5){const i=nearDot(e);if(i>=0){openListing(i);return}const k=nearNb(e);if(k>=0){UI.keepView=1;act('nb:'+k)}}}};
+  el.onpointerleave=()=>{hideTip();if(UI.hoverNb>=0){UI.hoverNb=-1;req()}};el.dataset.livetip=1};
+
+R.reviews=()=>{const ix=filt(),A=agg(ix);const rated=ix.filter(i=>D.rat[i]);
+  $('#title').textContent=`Guests rate these listings ${f1(A.rating)} out of 100 on average; ${fP(A.rated)} have a rating`;
+  const sk=[['sAcc','Accuracy'],['sCln','Cleanliness'],['sChk','Check-in'],['sCom','Communication'],['sLoc','Location'],['sVal','Value']];
+  const sub=sk.map(([k,l])=>{let s=0,n=0;for(const i of ix)if(D[k][i]){s+=D[k][i]-1;n++}return{l,v:n?s/n:NaN}});
+  const ixc=filt('city nb'),gc=groups(ixc,i=>D.ci[i],M.cities.length).map((x,c)=>({c,a:agg(x),x})).filter(r=>r.x.length);
+  const pb=[0,50,100,200,500,1e9];const pbr=pb.slice(0,-1).map((lo,k)=>{const x=rated.filter(i=>D.usd[i]>=lo&&D.usd[i]<pb[k+1]);let s=0;for(const i of x)s+=D.rat[i]-1;let v=0,vn=0;for(const i of x)if(D.sVal[i]){v+=D.sVal[i]-1;vn++}return{label:'$'+lo+(pb[k+1]===1e9?'+':'–'+pb[k+1]),n:x.length,r:x.length?s/x.length:NaN,val:vn?v/vn:NaN}});
+  const [a,b]=yrIdx();const top=ix.filter(i=>D.rat[i]&&rv(i,a,b)>=5);
+  return kpiStrip(ix,A)+`<div class="grid">
+  <section class="p"><div class="ph"><h2>Rating distribution</h2><span class="note">Overall score out of 100</span></div>${svgFig('rv-hist')}</section>
+  <section class="p"><h2>Score by category</h2><span class="note">Out of 10; line marks the lowest category</span>${hbars(sub.map(s=>({label:s.l,v:s.v||0,txt:f1(s.v),tip:T(s.l,[f1(s.v)+' out of 10'])})),{ref:Math.min(...sub.map(s=>s.v||10))})}</section>
+  <section class="p"><h2>Average rating by city</h2>${hbars(gc.map(r=>({label:M.cities[r.c],v:r.a.rating||0,txt:f1(r.a.rating),act:'city:'+r.c,sel:S.city===r.c,tip:T(M.cities[r.c],['Rating '+f1(r.a.rating),fP(r.a.rated)+' of listings rated',fN(r.a.rev)+' reviews in period'])})),{ref:A.rating})}</section>
+  <section class="p"><h2>Does price buy satisfaction?</h2><div class="cmp"><div class="h">Price band</div><div class="h">Rated listings</div><div class="h">Rating</div><div class="h">Value score</div>${pbr.map(r=>`<div>${esc(r.label)}</div><div>${fN(r.n)}</div><div>${f1(r.r)}</div><div>${f1(r.val)}</div>`).join('')}</div><span class="note">Higher prices tend to bring slightly lower value scores even when overall ratings hold.</span></section>
+  <section class="p w12"><div class="ph"><h2>Most-reviewed listings in the period</h2><span class="note">Rated listings with 5+ reviews in the selected years</span></div>
+  ${table('t-rev',[{h:'Listing',v:i=>listName(i),cls:'nm'},{h:'City',v:i=>M.cities[D.ci[i]]},{h:'Neighbourhood',v:i=>M.nbName[D.nb[i]]},{h:'Reviews',v:i=>rv(i,a,b),f:fN,num:1},{h:'Rating',v:i=>D.rat[i]-1,num:1},{h:'Value',v:i=>D.sVal[i]?D.sVal[i]-1:NaN,num:1},{h:'Price $',v:i=>D.usd[i],f:fC,num:1},{h:'Superhost',v:i=>D.fl[i]&1?'Yes':'No'}],top,{act:i=>'listing:'+i,sort:3})}</section></div>`};
+R.reviews.after=()=>{drawTable('t-rev');const ix=filt();const b=[[0,60],[60,70],[70,80],[80,85],[85,90],[90,93],[93,95],[95,97],[97,99],[99,101]];const c=b.map(()=>0);
+  for(const i of ix)if(D.rat[i]){const v=D.rat[i]-1;for(let k=0;k<b.length;k++)if(v<b[k][1]){c[k]++;break}}
+  cols('rv-hist',c.map((v,k)=>({label:b[k][1]===101?'99–100':b[k][0]+'–'+(b[k][1]-1),v,tip:T('Rating '+b[k][0]+' to '+Math.min(100,b[k][1]-1),[fN(v)+' listings'])})))};
+
+R.property=()=>{const ix=filt(),A=agg(ix);const ip=filt('prop'),gp=groups(ip,i=>D.pi[i],M.props.length);
+  const pr=gp.map((x,k)=>({k,n:x.length,med:med(x.map(i=>D.usd[i])),x})).filter(r=>r.n).sort((a,b)=>b.n-a.n);
+  $('#title').textContent=`${pr[0]?M.props[pr[0].k]+'s':'–'} make up ${pr[0]?fP(pr[0].n/Math.max(1,ip.length)):'–'} of listings`;
+  const ixc=filt('city nb room');const gc=groups(ixc,i=>D.ci[i],M.cities.length);
+  const amen=M.amen.map((nm,k)=>{const bit=1<<k;const w=[],wo=[];let rw=0,rwn=0,ro=0,ron=0;for(const i of ix){if(D.amm[i]&bit){w.push(D.usd[i]);if(D.rat[i]){rw+=D.rat[i]-1;rwn++}}else{wo.push(D.usd[i]);if(D.rat[i]){ro+=D.rat[i]-1;ron++}}}
+    const mw=med(w),mo=med(wo);return{nm,share:w.length/Math.max(1,ix.length),mw,mo,prem:mw/mo-1,rw:rwn?rw/rwn:NaN,ro:ron?ro/ron:NaN}});
+  const bd=groups(ix,i=>D.bd[i]?Math.min(D.bd[i]-1,6):0,7);
+  return kpiStrip(ix,A)+`<div class="grid">
+  <section class="p w12"><div class="ph"><h2>Room type mix by city</h2><span class="note">Share of each city's listings; click a segment to filter by room type</span></div>${legend(M.rooms.map((r,k)=>[r,RC[k]]))}
+  <div style="display:grid;gap:4px">${gc.map((x,c)=>{if(!x.length)return'';const g=groups(x,i=>D.rm[i],4);return `<div class="hb" style="grid-template-columns:minmax(70px,130px) minmax(0,1fr) 60px"><div class="lab" data-act="city:${c}">${esc(M.cities[c])}</div><div style="display:flex;height:18px;gap:2px">${g.map((y,k)=>y.length?`<div data-act="room:${k}" data-tip="${T(M.cities[c]+' · '+M.rooms[k],[fP(y.length/x.length),fN(y.length)+' listings'])}" style="flex:${y.length};background:${RC[k]};border-radius:2px;cursor:pointer;${S.room>=0&&S.room!==k?'opacity:.3':''}"></div>`:'').join('')}</div><div class="val">${fN(x.length)}</div></div>`}).join('')}</div></section>
+  <section class="p"><h2>Property types</h2><span class="note">Listings and median price; click to filter</span>${hbars(pr.slice(0,14).map(r=>({label:M.props[r.k],v:r.n,txt:fN(r.n)+' · '+fC(r.med),act:'prop:'+r.k,sel:S.prop===r.k,tip:T(M.props[r.k],[fN(r.n)+' listings','Median '+fC(r.med)])})))}</section>
+  <section class="p"><h2>Median price by bedrooms</h2>${hbars(bd.map((x,k)=>({label:k===0?'Not stated':k===6?'6+ bedrooms':k+' bedroom'+(k>1?'s':''),v:med(x.map(i=>D.usd[i]))||0,txt:fC(med(x.map(i=>D.usd[i])))+' · '+fN(x.length),tip:T('Bedrooms: '+(k===0?'not stated':k),[fN(x.length)+' listings'])})).filter((r,k)=>bd[k].length))}</section>
+  <section class="p w12"><div class="ph"><h2>Amenity premium</h2><span class="note">Median price with the amenity against without it, inside the current filter. A premium reflects the kind of home that has it, not the amenity alone.</span></div>
+  ${table('t-am',[{h:'Amenity',v:r=>r.nm},{h:'Share of listings',v:r=>r.share,f:fP,num:1},{h:'Median $ with',v:r=>r.mw,f:fC,num:1},{h:'Median $ without',v:r=>r.mo,f:fC,num:1},{h:'Price premium',v:r=>r.prem,html:r=>`<span class="${r.prem>=0?'up':'dn'}">${r.prem>=0?'+':''}${isNaN(r.prem)?'–':(r.prem*100).toFixed(0)+'%'}</span>`,num:1,csv:r=>r.prem},{h:'Rating with',v:r=>r.rw,f:f1,num:1},{h:'Rating without',v:r=>r.ro,f:f1,num:1}],amen,{sort:4,n:25})}</section></div>`};
+R.property.after=()=>drawTable('t-am');
+
+R.trends=()=>{const ix=filt(),A=agg(ix);const by=UI.trBy||'room';
+  const yrs=M.years;const k19=yrs.indexOf(2019),k20=yrs.indexOf(2020);let r19=0,r20=0;for(const i of ix){r19+=D.Y[k19][i];r20+=D.Y[k20][i]}
+  $('#title').textContent=`Reviews fell ${fP(Math.abs(r20/r19-1))} from 2019 to 2020 as travel stopped`;
+  return kpiStrip(ix,A)+`<div class="grid">
+  <section class="p w12"><div class="ph"><h2>Reviews per year</h2><select class="sel" id="trBy" aria-label="Split by"><option value="room">Split by room type</option><option value="city">Split by city (top 8)</option><option value="total">Total</option></select></div>${svgFig('tr-y','tall')}<div id="trLeg"></div><span class="note">2014 holds 2014 and earlier; 2021 covers January and February only. Follows every filter.</span></section>
+  <section class="p w12"><div class="ph"><h2>Monthly reviews, 2015 to 2021</h2><span class="note">Seasonality view. Follows city and room type only, since it comes from the monthly summary.</span></div>${svgFig('tr-m')}</section>
+  <section class="p"><h2>New listings by first-review year</h2>${svgFig('tr-f')}</section>
+  <section class="p"><h2>Price and rating by first-review year</h2><span class="note">Do newer listings charge more?</span><div id="tr-c"></div></section></div>`};
+R.trends.after=()=>{const ix=filt();const by=UI.trBy||'room';$('#trBy').value=by;$('#trBy').onchange=e=>{UI.trBy=e.target.value;render()};
+  const xs=M.years.map(y=>y===2014?'≤2014':y===2021?'2021*':String(y));let ser;
+  if(by==='total')ser=[{name:'Reviews',c:'var(--teal)',pts:M.years.map((y,k)=>{let s=0;for(const i of ix)s+=D.Y[k][i];return s})}];
+  else if(by==='room')ser=M.rooms.map((r,ri)=>({name:r,c:RC[ri],pts:M.years.map((y,k)=>{let s=0;for(const i of ix)if(D.rm[i]===ri)s+=D.Y[k][i];return s})}));
+  else{const g=groups(ix,i=>D.ci[i],M.cities.length);const top=g.map((x,c)=>({c,n:x.length})).filter(r=>r.n).sort((a,b)=>b.n-a.n).slice(0,8).sort((a,b)=>a.c-b.c);
+    ser=top.map((t,k)=>({name:M.cities[t.c],c:CC[k],pts:M.years.map((y,yk)=>{let s=0;for(const i of g[t.c])s+=D.Y[yk][i];return s})}))}
+  lines('tr-y',xs,ser);$('#trLeg').innerHTML=ser.length>1?legend(ser.map(z=>[z.name,z.c])):'';
+  const m0=(2015-2008)*12+1,m1=(2021-2008)*12+2;const mv=new Array(m1-m0+1).fill(0);
+  for(const [ci,rm,m,n] of M.cube){if(m<m0||m>m1)continue;if(S.city>=0&&ci!==S.city)continue;if(S.room>=0&&rm!==S.room)continue;mv[m-m0]+=n}
+  const mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  lines('tr-m',mv.map((v,k)=>{const m=m0+k-1;return mn[m%12]+' '+(2008+Math.floor(m/12))}),[{name:'Reviews',c:'var(--teal)',pts:mv}]);
+  const fy=new Array(14).fill(0);const fg=Array.from({length:14},()=>[]);for(const i of ix)if(D.fr[i]){const k=Math.min(13,Math.floor((D.fr[i]-1)/12));fy[k]++;fg[k].push(i)}
+  cols('tr-f',fy.map((v,k)=>({label:String(2008+k).slice(2),v,tip:T('First reviewed in '+(2008+k),[fN(v)+' listings still listed'])})));
+  $('#tr-c').innerHTML='<div class="cmp"><div class="h">First review</div><div class="h">Listings</div><div class="h">Median $</div><div class="h">Rating</div>'+fg.map((x,k)=>x.length<20?'':`<div>${2008+k}</div><div>${fN(x.length)}</div><div>${fC(med(x.map(i=>D.usd[i])))}</div><div>${f1(agg(x).rating)}</div>`).join('')+'</div>'};
+
+R.teams=()=>{const ix=filt(),A=agg(ix);
+  const g=groups(ix,i=>D.nb[i],M.nbName.length).map((x,k)=>({k,x})).filter(r=>r.x.length>=15).map(r=>({k:r.k,a:agg(r.x)}));
+  const topRev=g.slice().sort((a,b)=>b.a.revenue-a.a.revenue).slice(0,8);
+  const mnB=[[1,1],[2,2],[3,3],[4,6],[7,29],[30,1e9]];const mnc=mnB.map(([lo,hi])=>ix.filter(i=>D.mn[i]>=lo&&D.mn[i]<=hi).length);
+  const rr=ix.filter(i=>D.rr[i]),ar=ix.filter(i=>D.ar[i]);const avg=(x,k)=>x.reduce((s,i)=>s+D[k][i]-1,0)/Math.max(1,x.length);
+  const sa=UI.segA||{c:S.city>=0?S.city:M.cities.indexOf('Paris'),r:0},sb=UI.segB||{c:M.cities.indexOf('New York'),r:0};UI.segA=sa;UI.segB=sb;
+  $('#title').textContent='Four desks, one set of numbers: finance, operations, marketing and strategy';
+  const segSel=(id,s)=>`<select class="sel" id="${id}c">${M.cities.map((c,i)=>`<option value="${i}" ${i===s.c?'selected':''}>${esc(c)}</option>`).join('')}</select><select class="sel" id="${id}r"><option value="-1">All rooms</option>${M.rooms.map((r,i)=>`<option value="${i}" ${i===s.r?'selected':''}>${esc(r)}</option>`).join('')}</select>`;
+  const seg=s=>agg(filt('city nb room').filter(i=>D.ci[i]===s.c&&(s.r<0||D.rm[i]===s.r)));const X=seg(sa),Y=seg(sb);
+  const cm=[['Listings',X.n,Y.n,fN],['Median price',X.med,Y.med,fC],['Price per guest',X.ppg,Y.ppg,fC],['Est. occupancy',X.occ,Y.occ,fP],['Est. revenue / listing',X.revenue,Y.revenue,fC],['Rating',X.rating,Y.rating,f1],['Superhost share',X.sup,Y.sup,fP],['Responds within an hour',X.hour,Y.hour,fP],['Instant book',X.ins,Y.ins,fP],['Listings per host',X.lph,Y.lph,f1]];
+  return kpiStrip(ix,A)+`<div class="grid">
+  <section class="p"><div class="ph"><h2>Finance</h2><span class="note">Highest estimated revenue per listing, neighbourhoods with 15+ listings</span></div>${hbars(topRev.map(r=>({label:M.nbName[r.k],v:r.a.revenue||0,txt:fC(r.a.revenue),act:'nb:'+r.k,tip:T(M.nbName[r.k]+', '+M.cities[M.nbCity[r.k]],['Est. revenue '+fC(r.a.revenue),'Occupancy '+fP(r.a.occ),'Median '+fC(r.a.med),fN(r.a.n)+' listings'])})),{ref:A.revenue})}<span class="note">Line marks the filter's average of ${fC(A.revenue)}</span></section>
+  <section class="p"><div class="ph"><h2>Operations</h2><span class="note">Minimum-night rules and host responsiveness</span></div>${hbars(mnB.map(([lo,hi],k)=>({label:lo===hi?lo+' night'+(lo>1?'s':''):hi===1e9?'30+ nights':lo+'–'+hi+' nights',v:mnc[k],txt:fP(mnc[k]/Math.max(1,ix.length)),tip:T('Minimum stay',[fN(mnc[k])+' listings'])})))}
+  <div class="cmp" style="grid-template-columns:1fr 1fr"><div>Average response rate</div><div>${fP(avg(rr,'rr')/100)}</div><div>Average acceptance rate</div><div>${fP(avg(ar,'ar')/100)}</div><div>Responds within an hour</div><div>${fP(A.hour)}</div><div>Instant bookable</div><div>${fP(A.ins)}</div></div></section>
+  <section class="p"><div class="ph"><h2>Marketing</h2><span class="note">Trust signals and guest voice</span></div><div class="cmp" style="grid-template-columns:1fr 1fr"><div>Average rating</div><div>${f1(A.rating)}</div><div>Listings with a rating</div><div>${fP(A.rated)}</div><div>Reviewed in period</div><div>${fP(A.act)}</div><div>Superhost share</div><div>${fP(A.sup)}</div><div>Host identity verified</div><div>${fP(A.ver)}</div><div>Reviews in period</div><div>${fN(A.rev)}</div></div>
+  <button class="btn sm" data-act="go:reviews">Open reviews and ratings</button></section>
+  <section class="p"><div class="ph"><h2>Strategy: compare two segments</h2><span class="note">Other filters still apply</span></div><div class="row">A ${segSel('sa',sa)}</div><div class="row">B ${segSel('sb',sb)}</div>
+  <div class="cmp"><div class="h">Measure</div><div class="h">A</div><div class="h">B</div><div class="h">A against B</div>${cm.map(([l,x,y,f])=>`<div>${l}</div><div>${esc(f(x))}</div><div>${esc(f(y))}</div><div class="${x>=y?'up':'dn'}">${y>0&&x===x?(x>=y?'▲ ':'▼ ')+Math.abs((x/y-1)*100).toFixed(0)+'%':'–'}</div>`).join('')}</div></section></div>`};
+R.teams.after=()=>{for(const id of ['sa','sb'])for(const p of ['c','r'])$('#'+id+p).onchange=e=>{const s=id==='sa'?UI.segA:UI.segB;s[p]=+e.target.value;render()}};
+
+/* ---------- listing / host detail ---------- */
+function listName(i){return NAMES?NAMES.name[i]||('Listing '+NAMES.id[i]):'Listing #'+(i+1)}
+function hostLabel(h){return HOSTIDS?'Host '+HOSTIDS[h]:'Host #'+(h+1)}
+function openListing(i){const d=$('#drawer');const yrs=M.years.map((y,k)=>D.Y[k][i]);const subs=[['sAcc','Accuracy'],['sCln','Cleanliness'],['sChk','Check-in'],['sCom','Communication'],['sLoc','Location'],['sVal','Value']];
+  const nbIx=[];for(let j=0;j<N;j++)if(D.nb[j]===D.nb[i]&&D.rm[j]===D.rm[i])nbIx.push(D.usd[j]);const nbm=med(nbIx);const c=M.cities[D.ci[i]];
+  const am=M.amen.filter((a,k)=>D.amm[i]&(1<<k));
+  d.innerHTML=`<div class="row" style="justify-content:space-between"><span class="note">Listing ${NAMES?esc(NAMES.id[i]):''}</span><button class="btn sm" id="dclose">Close</button></div>
+  <h2 style="font-size:22px;margin:6px 0">${esc(listName(i))}</h2><p class="note">${esc(M.nbName[D.nb[i]])}, ${esc(c)} · ${esc(M.rooms[D.rm[i]])} · ${esc(M.props[D.pi[i]])}</p>
+  ${D.fl[i]&16?'<p class="fl">⚑ Price outlier for its city and room type</p>':''}
+  <div class="kpis">${kpi('Nightly price',fC(D.usd[i]),M.fx[c][0]+' '+fN(Math.round(D.usd[i]/M.fx[c][1]))+' local')}${kpi('Neighbourhood median',fC(nbm),'same room type',D.usd[i]>nbm?'dn':'up')}${kpi('Rating',D.rat[i]?D.rat[i]-1:'–','out of 100')}${kpi('Reviews',fN(yrs.reduce((a,b)=>a+b,0)),'all time')}</div>
+  <h3>Scores out of 10</h3>${hbars(subs.map(([k,l])=>({label:l,v:D[k][i]?D[k][i]-1:0,txt:D[k][i]?String(D[k][i]-1):'–'})))}
+  <h3 style="margin-top:10px">Reviews per year</h3>${hbars(M.years.map((y,k)=>({label:y===2014?'≤2014':String(y),v:yrs[k],txt:String(yrs[k])})))}
+  <h3 style="margin-top:10px">Facts</h3><div class="cmp" style="grid-template-columns:1fr 1fr"><div>Guests</div><div>${D.acc[i]}</div><div>Bedrooms</div><div>${D.bd[i]?D.bd[i]-1:'–'}</div><div>Minimum nights</div><div>${D.mn[i]}</div><div>Instant book</div><div>${D.fl[i]&2?'Yes':'No'}</div><div>Superhost</div><div>${D.fl[i]&1?'Yes':'No'}</div><div>Host response</div><div>${D.rt[i]?esc(M.rt[D.rt[i]-1]):'–'}</div><div>Host listings</div><div>${D.hl[i]}</div><div>Amenities listed</div><div>${D.amc[i]}</div></div>
+  <p class="note">${esc(am.join(', '))}</p><div class="row"><button class="btn sm" data-act="nb:${D.nb[i]}">Filter to this neighbourhood</button><button class="btn sm" data-act="host:${D.hi[i]}">See this host</button></div>`;
+  d.classList.add('open');$('#dclose').onclick=()=>d.classList.remove('open');$('#dclose').focus()}
+function openHost(h){const ix=[];for(let i=0;i<N;i++)if(D.hi[i]===h)ix.push(i);const a=agg(ix);const d=$('#drawer');
+  d.innerHTML=`<div class="row" style="justify-content:space-between"><span class="note">Host portfolio</span><button class="btn sm" id="dclose">Close</button></div><h2 style="font-size:22px;margin:6px 0">${esc(hostLabel(h))}</h2>
+  <div class="kpis">${kpi('Listings in data',fN(a.n))}${kpi('Median price',fC(a.med))}${kpi('Rating',f1(a.rating))}${kpi('Est. revenue / listing',fC(a.revenue))}</div>
+  <div class="scroll"><table><thead><tr><th>Listing</th><th>Neighbourhood</th><th class="n">Price</th><th class="n">Rating</th></tr></thead><tbody>${ix.slice(0,200).map(i=>`<tr data-act="listing:${i}"><td class="nm">${esc(listName(i))}</td><td>${esc(M.nbName[D.nb[i]])}</td><td class="n">${fC(D.usd[i])}</td><td class="n">${D.rat[i]?D.rat[i]-1:'–'}</td></tr>`).join('')}</tbody></table></div>`;
+  d.classList.add('open');$('#dclose').onclick=()=>d.classList.remove('open')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#drawer').classList.remove('open');$('#modal').classList.remove('open')}});
+
+/* ---------- search ---------- */
+let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{const v=e.target.value.trim().toLowerCase();const box=$('#qres');
+  if(v.length<2){box.style.display='none';return}if(!NAMES){box.innerHTML='<div>Listing names are still loading…</div>';box.style.display='block';return}
+  const ok=new Set(filt());const out=[];const isNum=/^\d+$/.test(v);
+  for(let i=0;i<N&&out.length<30;i++){if(!ok.has(i))continue;if(isNum?String(NAMES.id[i]).startsWith(v):NAMES.name[i].toLowerCase().includes(v))out.push(i)}
+  box.innerHTML=out.length?out.map(i=>`<div data-act="listing:${i}">${esc(NAMES.name[i])}<br><span class="note">${esc(M.nbName[D.nb[i]])}, ${esc(M.cities[D.ci[i]])} · ${fC(D.usd[i])}</span></div>`).join(''):'<div>No listing in the current filter matches.</div>';box.style.display='block'},200)});
+document.addEventListener('click',e=>{if(!e.target.closest('.srch'))$('#qres').style.display='none'});
+
+/* ---------- theme ---------- */
+const TH=['auto','light','dark'];let th=ls.get('abnb-theme2')||'light';
+function applyTheme(){if(th==='auto'){if(window.viewerTheme)document.documentElement.dataset.theme=window.viewerTheme;else delete document.documentElement.dataset.theme}else document.documentElement.dataset.theme=th;$('#themeBtn').textContent='Theme: '+th;if(N)render()}
+
+window.viewerTheme=document.documentElement.dataset.theme||'';
+$('#themeBtn').onclick=()=>{th=TH[(TH.indexOf(th)+1)%3];ls.set('abnb-theme2',th);applyTheme()};
+
+/* ---------- render ---------- */
+function render(){for(const r of ros)r.disconnect();ros.length=0;hideTip();syncFilters();const p=page();
+  $('#tabs').innerHTML=PAGES.map(([k,l])=>`<a href="#${k}" class="${k===p?'on':''}">${esc(l)}</a>`).join('');
+  const t0=performance.now();$('#app').innerHTML=R[p]();R[p].after&&R[p].after();
+  $('#sub').textContent=`${M.cities.length} cities · ${fN(N)} listings · ${fN(M.reviewsTotal)} reviews · prices in USD · computed in ${Math.round(performance.now()-t0)} ms`}
+window.addEventListener('hashchange',()=>{if(N)render();scrollTo(0,0)});
+
+(async()=>{
+  window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
+  try{
+    const j=await getJSON('listings.json',(g,t)=>{$('#pbar').style.width=(t?g/t*100:Math.min(98,g/17.4e6*100))+'%';$('#ptext').textContent=(g/1e6).toFixed(1)+' MB of '+(t?(t/1e6).toFixed(1):'about 17')+' MB received'});
+    $('#ptext').textContent='Decoding…';await new Promise(r=>setTimeout(r,20));decode(j);
+    {let m=0;for(const v of D.hi)if(v>m)m=v;M.nHosts=m+1}
+    const a=all();BASE=agg(a);BASE.crMed=M.cities.map((c,ci)=>M.rooms.map((r,ri)=>med(a.filter(i=>D.ci[i]===ci&&D.rm[i]===ri).map(i=>D.usd[i]))));
+    const saved=ls.get('abnb-state');if(saved)S=Object.assign({},S0,saved);
+    fillFilters();applyTheme();render();
+    getJSON('names.json').then(n=>{NAMES=n;HOSTIDS=n.host;render()}).catch(()=>{});
+  }catch(e){$('#app').innerHTML='<div class="loading"><h2>The data did not load</h2><p class="note">'+esc(e.message)+'</p></div>'}
+})();
+}
+</script>
+</body>
+</html>
