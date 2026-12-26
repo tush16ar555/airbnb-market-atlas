@@ -1,0 +1,21 @@
+name: Rebuild and check data
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: ./run.sh
+      # The published files must be exactly what the pipeline produces.
+      - run: git diff --exit-code -- dashboard/listings.json dashboard/names.json dashboard/pipeline.json

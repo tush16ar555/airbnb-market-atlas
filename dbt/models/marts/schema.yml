@@ -1,0 +1,38 @@
+version: 2
+models:
+  - name: dim_city
+    columns:
+      - name: city_key
+        data_tests: [unique, not_null]
+  - name: dim_neighbourhood
+    columns:
+      - name: neighbourhood_key
+        data_tests: [unique, not_null]
+  - name: dim_property_type
+    columns:
+      - name: source_type
+        data_tests: [unique, not_null]
+  - name: dim_host
+    columns:
+      - name: host_key
+        data_tests: [unique, not_null]
+      - name: host_id
+        data_tests: [unique]
+  - name: fct_listings
+    columns:
+      - name: listing_id
+        data_tests: [unique, not_null]
+      - name: host_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_host'), field: host_key}
+      - name: neighbourhood_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_neighbourhood'), field: neighbourhood_key}
+  - name: fct_reviews_monthly
+    columns:
+      - name: listing_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('fct_listings'), field: listing_id}

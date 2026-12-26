@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Airbnb Market Atlas</title>
+<meta name="claude:search" content="An interactive dashboard of 279,712 Airbnb listings and 5.4 million reviews in ten cities. Filter by city, neighbourhood, price or rating, explore listings on a map, compare segments, and see how the data pipeline builds and checks the numbers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +80,8 @@ textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;background
 .cmp .h{font-weight:600;color:var(--mute)}
 .srch{position:relative}.srch .res{position:absolute;top:100%;left:0;width:min(420px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:8px;z-index:30;max-height:340px;overflow:auto;display:none}
 .srch .res div{padding:7px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line)}.srch .res div:hover{background:var(--bg)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.steps>div{background:var(--soft);border-radius:8px;padding:12px 14px}.steps p{font-size:13.5px;margin:4px 0 10px}.steps dl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:0;font-size:13px}.steps dt{color:var(--mute)}.steps dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#pipe td{white-space:normal}#pipe tbody tr{cursor:default}
 details.more summary{cursor:pointer;color:var(--teal);font-size:14px}
 @media(min-width:900px){.bar{position:sticky;top:0}}
 @media(prefers-reduced-motion:reduce){.drawer{transition:none}}
@@ -145,7 +148,7 @@ th{font-size:12px;font-weight:600;background:var(--soft)}th:first-child{border-r
 <main class="wrap">
 <div class="pagehead"><div class="crumbs" id="crumbs"></div><h1 id="title">Ten city Airbnb markets, one set of filters</h1><p class="note" id="sub">Loading 279,712 listings and 5.4 million reviews…</p></div>
 <div id="app"><div class="loading"><h2>Loading the market data</h2><div class="prog"><i id="pbar"></i></div><div class="note" id="ptext">Starting…</div></div></div>
-<p class="note" style="margin:20px 0 40px">Source: the uploaded Listings.csv (279,712 listings) and Reviews.csv (5,373,143 reviews, Nov 2008 to Mar 2021). Prices are nightly asking prices converted to US dollars at approximate early-2021 rates (<span id="fxnote"></span>). Revenue and occupancy are estimates from review counts, not bookings. The data has no review text, so ratings stand in for sentiment.</p>
+<p class="note" style="margin:20px 0 40px">Source: Listings.csv (279,712 listings) and Reviews.csv (5,373,143 reviews, Nov 2008 to Mar 2021). Prices are nightly asking prices converted to US dollars at approximate early-2021 rates (<span id="fxnote"></span>). Revenue and occupancy are estimates from review counts, not bookings. The data has no review text, so ratings stand in for sentiment.</p>
 </main>
 <div class="tip" id="tip"></div>
 <aside class="drawer" id="drawer" aria-label="Listing detail"></aside>
@@ -158,7 +161,7 @@ const fN=v=>v>=1e6?(v/1e6).toFixed(v>=1e7?0:1)+'M':v>=1e4?Math.round(v/1e3)+'k':
 const fC=v=>v==null||isNaN(v)?'–':'$'+(v>=1e4?fN(v):Math.round(v).toLocaleString('en-US'));
 const fP=v=>v==null||isNaN(v)?'–':(v*100).toFixed(v<.1?1:0)+'%';
 const f1=v=>v==null||isNaN(v)?'–':v.toFixed(1);
-const PAGES=[['overview','Overview'],['pricing','Pricing'],['hosts','Hosts'],['map','Map & neighbourhoods'],['reviews','Reviews & ratings'],['property','Property & rooms'],['trends','Trends'],['teams','Team lenses']];
+const PAGES=[['overview','Overview'],['pricing','Pricing'],['hosts','Hosts'],['map','Map & neighbourhoods'],['reviews','Reviews & ratings'],['property','Property & rooms'],['trends','Trends'],['teams','Team lenses'],['pipeline','Data pipeline']];
 const RC=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
 const CC=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)','var(--c8)'];
 let M,N,D={},NAMES=null,HOSTIDS=null;
@@ -212,7 +215,7 @@ function agg(ix){
   for(const i of ix){const h=D.hi[i];if(hostStamp[h]!==gen){hostStamp[h]=gen;hosts++}
     pr.push(D.usd[i]);if(D.rat[i]){rs+=D.rat[i]-1;rn++}const f=D.fl[i];if(f&1)sup++;if(f&2)ins++;if(f&4)ver++;if(f&16)out++;
     if(D.rt[i]){rtn++;if(D.rt[i]===1)rh++}const r=rv(i,a,b);rev+=r;if(r)act++;acc+=D.acc[i];
-    if(!(f&16)){const n=nights(i,a,b,yrs);nsum+=n;revsum+=n*D.usd[i];revn++}}
+    if(!(f&16)){const n=nights(i,ay,b,yrs);nsum+=n;revsum+=n*D.usd[i];revn++}}
   const n=ix.length;
   return {n,hosts,med:med(pr),rating:rn?rs/rn:NaN,rated:rn/n,sup:sup/n,ins:ins/n,ver:ver/n,rev,act:act/n,out,hour:rtn?rh/rtn:NaN,
     revenue:revn?revsum/revn:NaN,occ:revn?nsum/revn/365:NaN,ppg:med(ix.map(i=>D.usd[i]/Math.max(1,D.acc[i]))),lph:hosts?n/hosts:NaN}}
@@ -570,6 +573,25 @@ R.teams=()=>{const ix=filt(),A=agg(ix);
   <section class="p"><div class="ph"><h2>Strategy: compare two segments</h2><span class="note">Other filters still apply</span></div><div class="row">A ${segSel('sa',sa)}</div><div class="row">B ${segSel('sb',sb)}</div>
   <div class="cmp"><div class="h">Measure</div><div class="h">A</div><div class="h">B</div><div class="h">A against B</div>${cm.map(([l,x,y,f])=>`<div>${l}</div><div>${esc(f(x))}</div><div>${esc(f(y))}</div><div class="${x>=y?'up':'dn'}">${y>0&&x===x?(x>=y?'▲ ':'▼ ')+Math.abs((x/y-1)*100).toFixed(0)+'%':'–'}</div>`).join('')}</div></section></div>`};
 R.teams.after=()=>{for(const id of ['sa','sb'])for(const p of ['c','r'])$('#'+id+p).onchange=e=>{const s=id==='sa'?UI.segA:UI.segB;s[p]=+e.target.value;render()}};
+
+/* pipeline.json is written by pipeline/export.py, so these numbers come from the last rebuild */
+R.pipeline=()=>{$('#title').textContent='How the numbers on these pages are built and checked';
+  return '<div id="pipe"><p class="note">Loading the pipeline report…</p></div>'};
+R.pipeline.after=async()=>{let J;try{J=await(UI.pipe||(UI.pipe=getJSON('pipeline.json')))}catch(e){UI.pipe=null;const el=$('#pipe');if(el)el.innerHTML='<p>The pipeline report did not load.</p>';return}
+  const el=$('#pipe');if(!el)return;const n=Object.fromEntries(J.tables),f=v=>v.toLocaleString('en-US');
+  const passed=J.tests.filter(t=>t[1]==='pass').length;
+  const steps=[['1. Load','Python reads the two source files into DuckDB and repairs garbled text.',[['Listings',n['raw.listings']],['Reviews',n['raw.reviews']]]],
+    ['2. Model','dbt builds lookup tables for cities, neighbourhoods, hosts and property types.',[['Neighbourhoods',n.dim_neighbourhood],['Hosts',n.dim_host],['Property types',n.dim_property_type]]],
+    ['3. Combine','Listings are priced in US dollars and flagged for outliers. Reviews are totalled by month.',[['Listings',n.fct_listings],['Listing-months',n.fct_reviews_monthly]]],
+    ['4. Test',passed===J.tests.length?'Every check passed. A failed check stops the run before the export.':'Some checks failed.',[['Checks passed',passed+' of '+J.tests.length]]],
+    ['5. Export','Each column is packed into fixed-width text, which this page unpacks in the browser.',[['Listings on these pages',N]]]];
+  const kinds=[['not_null','Required values are present'],['unique','No duplicate keys'],['relationships','Every link points to a real record'],['accepted_values','Only known categories'],['','Rules written for this data']];
+  const kindOf=t=>kinds.findIndex(([k])=>t.startsWith(k));const by=kinds.map((k,i)=>J.tests.filter(t=>kindOf(t[0])===i));
+  el.innerHTML=`<div class="grid">
+  <section class="p w12"><h2>From source files to dashboard</h2><div class="steps">${steps.map(([h,d,rows])=>`<div><h3>${h}</h3><p>${d}</p><dl>${rows.map(([l,v])=>`<dt>${l}</dt><dd>${esc(typeof v==='number'?f(v):v)}</dd>`).join('')}</dl></div>`).join('')}</div></section>
+  <section class="p"><h2>Checks run on every rebuild</h2><table><thead><tr><th>Check</th><th class="n">Passed</th></tr></thead><tbody>${kinds.map(([k,l],i)=>`<tr><td>${l}</td><td class="n">${by[i].filter(t=>t[1]==='pass').length} of ${by[i].length}</td></tr>`).join('')}</tbody></table></section>
+  <section class="p"><h2>Known gaps in the source data</h2><table><thead><tr><th>Issue</th><th class="n">Count</th></tr></thead><tbody>${J.quality.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="n">${f(v)}</td></tr>`).join('')}</tbody></table><span class="note">These are kept and shown as missing or flagged, not filled in.</span></section>
+  <section class="p w12"><h2>How current this is</h2><p style="margin:0">The data is a fixed snapshot covering November 2008 to March 2021. The pipeline rebuilds it on demand and does not fetch newer listings.</p></section></div>`};
 
 /* ---------- listing / host detail ---------- */
 function listName(i){return NAMES?NAMES.name[i]||('Listing '+NAMES.id[i]):'Listing #'+(i+1)}

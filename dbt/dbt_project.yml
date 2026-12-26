@@ -1,0 +1,14 @@
+name: atlas
+version: "1.0.0"
+profile: atlas
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+models:
+  atlas:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+flags:
+  send_anonymous_usage_stats: false

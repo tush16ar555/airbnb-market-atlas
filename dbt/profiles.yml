@@ -1,0 +1,7 @@
+atlas:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('ATLAS_DB') }}"
+      threads: 4
